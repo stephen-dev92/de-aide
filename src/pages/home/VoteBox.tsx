@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 type Choice = 'yes' | 'no';
 
-// Sample vote card. The bars animate when the section scrolls into view (the `on` class).
+// Sample vote card on the landing page. The bars animate when the card scrolls into view (the `on` class).
 export function VoteBox() {
   const [picked, setPicked] = useState<Choice | null>(null);
 

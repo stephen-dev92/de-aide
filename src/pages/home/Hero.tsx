@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
-// Rotating "recent activity" ticker: [before, highlighted, after]
+// Rotating "recent activity" ticker: [before, highlighted, after]. Sample data for the landing page.
 const items: [string, string, string][] = [
   ['tunde.eth pledged ', '200 USDC', ' to Solar kits, Yaba'],
   ['0x9c07…aa13 pledged ', '80 USDC', ' to Borehole, Kano'],
@@ -12,8 +13,8 @@ export function Hero() {
   const [k, setK] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => setK((x) => (x + 1) % items.length), 3200);
-    return () => clearInterval(id);
+    const id = window.setInterval(() => setK((x) => (x + 1) % items.length), 3200);
+    return () => window.clearInterval(id);
   }, []);
 
   const [before, highlight, after] = items[k];
@@ -28,16 +29,16 @@ export function Hero() {
           No middleman. Not even us.
         </p>
         <div className="cta rv d3">
-          <a className="btn or" href="#start">
+          <Link className="btn or" to="/create">
             Start a campaign
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
-          </a>
+          </Link>
           <a className="btn" href="#vault">See how it works</a>
         </div>
         <div className="live rv d3" aria-live="polite">
-          <i />
+          <i aria-hidden="true" />
           <span>
             {before}
             <b>{highlight}</b>

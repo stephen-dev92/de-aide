@@ -1,0 +1,45 @@
+/* Brand tokens. Every colour, font, radius, space and motion value lives here. */
+:root {
+  color-scheme: dark;
+
+  /* colour */
+  --bg: #09090A;
+  --ink: #F3EFE9;
+  --ink-2: #CFC8BF;
+  --dim: #A39C93;
+  --or: #FF6A1A;
+  --or2: #FF8F4D;
+  --or-ink: #120800;
+  --line: #FFFFFF1F;
+  --line-2: #FFFFFF33;
+  --surface: #FFFFFF0A;
+  --surface-2: #09090A8C;
+  --glass: #09090A99;
+  --danger: #FF6B5E;
+  --ok: #F3EFE9;
+
+  /* type */
+  --font-ui: 'Inter Tight', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', serif;
+
+  /* shape */
+  --radius-sm: 10px;
+  --radius: 18px;
+  --radius-pill: 999px;
+
+  /* space (4px scale) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* motion */
+  --ease: cubic-bezier(.2, .7, .1, 1);
+  --dur: .6s;
+
+  /* focus */
+  --focus: 2px solid var(--or);
+}

@@ -1,11 +1,13 @@
-:root{color-scheme:dark;--bg:#09090A;--ink:#F3EFE9;--dim:#A39C93;--or:#FF6A1A;--or2:#FF8F4D;--line:#FFFFFF1F}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Inter Tight',system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 em{font-family:'Instrument Serif',serif;font-weight:400}
-.gl{position:fixed;inset:0;z-index:0;pointer-events:none}
-.gl canvas{display:block;width:100%;height:100%}
+.scene{position:fixed;inset:0;z-index:0;pointer-events:none}
+.scene canvas{display:block;width:100%;height:100%}
+/* phones, non-home pages: the vault gets a band above the content */
+.scene--band{inset:0 0 auto 0;height:42vh;height:42svh}
+.scene--band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:48px;background:linear-gradient(transparent,var(--bg))}
 .glow{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 50% at 70% 45%,#FF6A1A1F,transparent 70%),radial-gradient(40% 40% at 10% 90%,#FF6A1A12,transparent 70%)}
 .grain{position:fixed;inset:-50%;z-index:2;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(4) infinite}
 @keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,3%)}}
@@ -32,7 +34,6 @@ nav .links a{text-decoration:none}nav .links a:hover{color:var(--ink)}
 .btn.or{background:var(--or);border-color:var(--or);color:#120800}
 .btn.or:hover{background:var(--or2)}
 .btn:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:3px}
-@media(max-width:760px){nav .links{display:none}nav .btn{min-height:44px;padding:0 16px}}
 
 /* chapters */
 main{position:relative;z-index:3}
