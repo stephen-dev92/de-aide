@@ -15,7 +15,9 @@ export const LIMITS = {
   deadlineMaxDays: 365,
   milestonesMin: 2,
   milestonesMax: 5,
-  coverMaxBytes: 1024 * 1024,
+  otherCategoryMax: 40,
+  /** Pictures up to 10 MB are accepted and shrunk in the browser before they are kept (see lib/cover.ts). */
+  coverMaxBytes: 10 * 1024 * 1024,
 } as const;
 
 export const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -30,6 +32,7 @@ export function emptyDraft(): CampaignDraft {
   return {
     title: '',
     category: '',
+    otherCategory: '',
     city: '',
     summary: '',
     story: '',
@@ -60,6 +63,13 @@ export function basicsErrors(d: CampaignDraft): Errors {
   if (!d.title.trim()) e.title = 'Give the campaign a title.';
   else if (d.title.length > LIMITS.titleMax) e.title = `Keep the title under ${LIMITS.titleMax} characters.`;
   if (!d.category) e.category = 'Choose a category.';
+  else if (d.category === 'other') {
+    const name = d.otherCategory.trim();
+    if (!name) e['other-category'] = 'Name the category, for example "Sanitation".';
+    else if (name.length > LIMITS.otherCategoryMax) {
+      e['other-category'] = `Keep the category name under ${LIMITS.otherCategoryMax} characters.`;
+    }
+  }
   if (!d.city.trim()) e.city = 'Enter the city or town where the work happens.';
   else if (d.city.length > LIMITS.cityMax) e.city = `Keep the city under ${LIMITS.cityMax} characters.`;
   if (!d.summary.trim()) e.summary = 'Write a one-line summary.';
@@ -124,6 +134,7 @@ export function loadDraft(): CampaignDraft | null {
     return {
       ...blank,
       ...parsed,
+      otherCategory: String(parsed.otherCategory ?? ''),
       goalUsdc: Number(parsed.goalUsdc) || 0,
       milestones: parsed.milestones.slice(0, LIMITS.milestonesMax).map((m) => ({
         title: String(m?.title ?? ''),
@@ -136,10 +147,15 @@ export function loadDraft(): CampaignDraft | null {
   }
 }
 
-/** Returns false when the browser refuses the write, usually because the cover image is too large. */
+/**
+ * Returns false when the browser refuses the write. The cover image is not stored here: a shrunk
+ * picture can still be a megabyte or more, so it goes to IndexedDB (see lib/coverStore.ts).
+ */
 export function saveDraft(d: CampaignDraft): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+    const text: Partial<CampaignDraft> = { ...d };
+    delete text.coverDataUrl;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(text));
     return true;
   } catch {
     return false;

@@ -3,6 +3,8 @@ import type { Campaign, Pledge } from '../../types';
 import { useWallet } from '../../state/WalletContext';
 import { useTx } from '../../hooks/useTx';
 import { Button } from '../ui/Button';
+import { Counter } from '../ui/Counter';
+import { billsFor, emitFlow } from '../../scene/flow';
 import { daysLeft, percentFunded } from '../../lib/campaign';
 import { PLEDGE_LABEL, quorumPercent, voteTimeLeft, yesShare } from '../../lib/campaignView';
 import { usdc } from '../../lib/format';
@@ -85,6 +87,7 @@ function RaisingPanel({ c, onContributed }: { c: Campaign; onContributed: (amoun
       setError('');
       try {
         await run(`Contribute ${amount} USDC`);
+        emitFlow('in', billsFor(amount)); // the notes fly into the vault
         onContributed(amount);
         setApproved(null);
         setRaw('250');
@@ -99,7 +102,7 @@ function RaisingPanel({ c, onContributed }: { c: Campaign; onContributed: (amoun
     <section className="cpanel-section" aria-labelledby="back-title">
       <p className="cpanel-kick" id="back-title">Back this campaign</p>
       <p className="cpanel-value">
-        {usdc(c.raisedUsdc)} <span className="cpanel-of">of {usdc(c.goalUsdc)}</span>
+        <Counter value={c.raisedUsdc} suffix=" USDC" /> <span className="cpanel-of">of {usdc(c.goalUsdc)}</span>
       </p>
       <div className="pbar" role="progressbar" aria-label="Funded" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentFunded(c)}>
         <span style={{ width: `${percentFunded(c)}%` }} />
@@ -175,6 +178,7 @@ function VotePanel({ c, position }: { c: Campaign; position: Pledge | null }) {
       setError('');
       try {
         await run(`Vote ${choice} on milestone ${open.index + 1}`);
+        emitFlow('ring'); // a pulse through the vault
         setVoted(choice);
       } catch {
         setError('Your vote did not go through. The notification has the details.');
@@ -239,6 +243,7 @@ function RefundPanel({ position }: { position: Pledge | null }) {
       setError('');
       try {
         await run(`Claim refund of ${refundable} USDC`);
+        emitFlow('out', billsFor(refundable)); // notes flow back out to the backer
         setState('done');
       } catch {
         setState('idle');

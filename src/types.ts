@@ -29,9 +29,13 @@ export interface Campaign {
   id: string;
   title: string;
   category: Category;
+  /** Creator's own name for the "other" category. Off-chain metadata: the contract stores only the enum. */
+  otherCategory?: string;
   city: string;
   summary: string;
   story: string;
+  /** Cover image as a data URL. Off-chain metadata, like the rest of the page copy. */
+  coverUrl?: string;
   creator: Creator;
   goalUsdc: number;
   raisedUsdc: number;
@@ -87,6 +91,7 @@ export interface DraftMilestone {
 export interface CampaignDraft {
   title: string;
   category: Category | '';
+  otherCategory: string;
   city: string;
   summary: string;
   story: string;

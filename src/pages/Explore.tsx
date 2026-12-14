@@ -4,7 +4,7 @@ import { idlePose } from '../scene/poses';
 import { useIsPhone } from '../hooks/useMedia';
 import { campaigns } from '../services';
 import type { Campaign, CampaignStatus, Category } from '../types';
-import { CATEGORY_LABEL, STATUS_LABEL } from '../lib/campaign';
+import { CATEGORY_LABEL, STATUS_LABEL, categoryText } from '../lib/campaign';
 import { CampaignCard } from '../components/campaign/CampaignCard';
 import { SkeletonCard, EmptyState, ErrorState } from '../components/ui/States';
 import { Button } from '../components/ui/Button';
@@ -43,7 +43,7 @@ export function Explore() {
     const list = all.filter((c) =>
       (category === 'all' || c.category === category) &&
       (status === 'all' || c.status === status) &&
-      (!q || [c.title, c.summary, c.city, CATEGORY_LABEL[c.category]].some((s) => s.toLowerCase().includes(q))),
+      (!q || [c.title, c.summary, c.city, categoryText(c.category, c.otherCategory)].some((s) => s.toLowerCase().includes(q))),
     );
     if (sort === 'newest') list.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     if (sort === 'funded') list.sort((a, b) => b.raisedUsdc / b.goalUsdc - a.raisedUsdc / a.goalUsdc);

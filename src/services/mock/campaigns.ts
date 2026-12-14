@@ -369,13 +369,16 @@ export const mockCampaigns: CampaignService = {
       .slice(0, 40);
     const id = `${slug || 'campaign'}-${randomHex(2)}`;
     const deadline = new Date(`${draft.deadline}T23:59:59`).toISOString();
+    const category = draft.category === '' ? 'other' : draft.category;
     CAMPAIGNS.unshift({
       id,
       title: draft.title,
-      category: draft.category === '' ? 'other' : draft.category,
+      category,
+      otherCategory: category === 'other' ? draft.otherCategory.trim() || undefined : undefined,
       city: draft.city,
       summary: draft.summary,
       story: draft.story,
+      coverUrl: draft.coverDataUrl,
       creator: { address: session?.address ?? `0x${randomHex(20)}` },
       goalUsdc: draft.goalUsdc,
       raisedUsdc: 0,

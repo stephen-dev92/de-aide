@@ -8,6 +8,8 @@ import { DevTools } from '../components/shell/DevTools';
 import { readScroll } from '../scene/progress';
 import { useIsPhone } from '../hooks/useMedia';
 import { useReveal } from '../hooks/useReveal';
+import { useMagnetic } from '../hooks/useMagnetic';
+import { useCursorGlow } from '../hooks/useCursorGlow';
 
 // Split out so the 3D code loads after the shell paints.
 const SceneCanvas = lazy(() => import('../scene/SceneCanvas'));
@@ -36,6 +38,8 @@ export function Layout() {
   const band = phone;
 
   useReveal();
+  useMagnetic();
+  useCursorGlow();
 
   // Each route starts at the top.
   useEffect(() => {
@@ -85,11 +89,12 @@ export function Layout() {
       )}
       <div className="glow" />
       <div className="grain" />
+      <div className="cursor-glow" aria-hidden="true" />
 
       <Loader pct={load.pct} text={load.text} done={done} />
       <Nav solid={solid} />
 
-      <div className={band ? 'has-band' : undefined}>
+      <div key={pathname} className={band ? 'route has-band' : 'route'}>
         <Outlet />
       </div>
 

@@ -5,13 +5,13 @@ import { createPose, type SlabStatus } from '../scene/poses';
 import { useIsPhone } from '../hooks/useMedia';
 import { useDraft } from '../hooks/useDraft';
 import { useTx } from '../hooks/useTx';
+import { emitFlow } from '../scene/flow';
 import { useWallet } from '../state/WalletContext';
 import { campaigns } from '../services';
 import type { CampaignDraft } from '../types';
 import {
   STEPS,
   basicsErrors,
-  clearDraft,
   goalErrors,
   hasErrors,
   milestoneErrors,
@@ -36,7 +36,7 @@ function errorsFor(step: number, draft: ReturnType<typeof useDraft>['draft']): E
 export function Create() {
   const phone = useIsPhone();
   const navigate = useNavigate();
-  const { draft, setDraft, saveError, discard: resetDraft } = useDraft();
+  const { draft, setDraft, saveError, coverError, discard: resetDraft } = useDraft();
   const { session, requireWallet } = useWallet();
   const run = useTx();
 
@@ -97,7 +97,8 @@ export function Create() {
       try {
         await run('Deploy campaign');
         const id = await campaigns.create(draft);
-        clearDraft();
+        emitFlow('burst', 14); // the vault throws a burst of notes as it deploys
+        resetDraft(); // clears the text draft and the stored picture
         navigate(`/c/${id}`);
       } catch {
         setDeployError('The campaign was not deployed. The notification has the details.');
@@ -117,9 +118,11 @@ export function Create() {
 
       <Stepper current={step} onGo={goTo} />
 
-      {saveError && (
+      {(saveError || coverError) && (
         <p className="form-error" role="alert">
-          The draft could not be saved in this browser. The cover image is probably too large. Try a smaller one.
+          {saveError
+            ? 'The draft could not be saved in this browser. Check that this site is allowed to store data.'
+            : 'The cover picture could not be kept in this browser. It will be gone after a reload.'}
         </p>
       )}
 

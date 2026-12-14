@@ -1,6 +1,7 @@
 import type { Campaign } from '../../types';
-import { CATEGORY_LABEL, STATUS_LABEL, percentFunded } from '../../lib/campaign';
+import { STATUS_LABEL, categoryText, percentFunded } from '../../lib/campaign';
 import { shortAddress, usdc } from '../../lib/format';
+import { Counter } from '../ui/Counter';
 import { CampaignStatusTag } from './parts';
 
 /** Title block, creator, summary, and a funding bar split by milestone status. */
@@ -17,7 +18,8 @@ export function CampaignHero({ c }: { c: Campaign }) {
 
   return (
     <header className="chero">
-      <p className="kick">{CATEGORY_LABEL[c.category]} · {c.city}</p>
+      {c.coverUrl && <img className="chero-cover" src={c.coverUrl} alt={`Cover for ${c.title}`} />}
+      <p className="kick">{categoryText(c.category, c.otherCategory)} · {c.city}</p>
       <div className="chero-tags">
         <CampaignStatusTag status={c.status} />
         {c.isSample && <span className="ctag">Sample</span>}
@@ -43,7 +45,7 @@ export function CampaignHero({ c }: { c: Campaign }) {
         <li><i className="fund-lock" />Locked {usdc(sum('locked'))}</li>
       </ul>
       <p className="chero-funded">
-        <strong>{usdc(c.raisedUsdc)}</strong> raised of {usdc(c.goalUsdc)} · {pct}% · {STATUS_LABEL[c.status]}
+        <strong><Counter value={c.raisedUsdc} suffix=" USDC" /></strong> raised of {usdc(c.goalUsdc)} · {pct}% · {STATUS_LABEL[c.status]}
       </p>
     </header>
   );

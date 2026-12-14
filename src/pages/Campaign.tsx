@@ -10,6 +10,7 @@ import { CampaignHero } from '../components/campaign/CampaignHero';
 import { SidePanel } from '../components/campaign/SidePanel';
 import { Milestones } from '../components/campaign/Milestones';
 import { Activity } from '../components/campaign/Activity';
+import { CampaignDock } from '../components/campaign/Dock';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States';
 
 type TabId = 'story' | 'milestones' | 'updates' | 'activity';
@@ -130,7 +131,7 @@ export function Campaign() {
         <>
           <CampaignHero c={campaign} />
           <div className="cbody">
-            <aside className="cside" aria-label="Campaign actions">
+            <aside className="cside" aria-label="Campaign actions" id="campaign-panel" tabIndex={-1}>
               <SidePanel c={campaign} position={position} onContributed={onContributed} />
             </aside>
 
@@ -175,6 +176,7 @@ export function Campaign() {
               </div>
             </div>
           </div>
+          <CampaignDock c={campaign} />
         </>
       )}
     </div>

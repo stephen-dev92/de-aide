@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import type { Campaign, MilestoneStatus } from '../../types';
-import { CATEGORY_LABEL, STATUS_LABEL, percentFunded, statusLine } from '../../lib/campaign';
+import { STATUS_LABEL, categoryText, percentFunded, statusLine } from '../../lib/campaign';
 import { usdc } from '../../lib/format';
+import { useTilt } from '../../hooks/useTilt';
 
 const SLAB_CLASS: Record<MilestoneStatus, string> = {
   released: 'is-released',
@@ -22,11 +23,14 @@ export function SlabStack({ statuses }: { statuses: MilestoneStatus[] }) {
 
 export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
   const pct = percentFunded(c);
+  // The card tilts toward the pointer and lights up under it. Mouse only; see hooks/useTilt.ts.
+  const tilt = useTilt<HTMLAnchorElement>();
   return (
-    <Link to={`/c/${c.id}`} className="ccard">
+    <Link to={`/c/${c.id}`} className="ccard" ref={tilt}>
+      {c.coverUrl && <img className="ccard-cover" src={c.coverUrl} alt="" />}
       <SlabStack statuses={c.milestones.map((m) => m.status)} />
       <div className="ccard-meta">
-        <span className="ccard-kick">{CATEGORY_LABEL[c.category]} · {c.city}</span>
+        <span className="ccard-kick">{categoryText(c.category, c.otherCategory)} · {c.city}</span>
         <span className={`ctag ctag--${c.status}`}>{STATUS_LABEL[c.status]}</span>
       </div>
       <h3 className="ccard-title">{c.title}</h3>

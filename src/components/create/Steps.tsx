@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CampaignDraft } from '../../types';
 import { CATEGORY_LABEL } from '../../lib/campaign';
 import { COVER_TYPES, LIMITS, dateBounds, type Errors } from '../../lib/draft';
+import { prepareCover } from '../../lib/cover';
 import { Button } from '../ui/Button';
 import { Field, fieldAria } from './Field';
 
@@ -21,6 +22,7 @@ const digits = (raw: string) => Number(raw.replace(/[^0-9]/g, '')) || 0;
 /** Title, category, place, summary, story and cover image. */
 export function BasicsStep({ draft, update, errors, attempted }: StepProps) {
   const [coverError, setCoverError] = useState('');
+  const [reading, setReading] = useState(false);
 
   const onCover = (file: File | undefined) => {
     setCoverError('');
@@ -30,15 +32,19 @@ export function BasicsStep({ draft, update, errors, attempted }: StepProps) {
       return;
     }
     if (file.size > LIMITS.coverMaxBytes) {
-      setCoverError('Images must be 1 MB or smaller.');
+      setCoverError('Images must be 10 MB or smaller.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => update({ coverDataUrl: String(reader.result) });
-    reader.readAsDataURL(file);
+    // Shrink first, so the draft only ever holds a small picture.
+    setReading(true);
+    prepareCover(file)
+      .then((dataUrl) => update({ coverDataUrl: dataUrl }))
+      .catch(() => setCoverError('This picture could not be read. Try another JPG, PNG or WebP file.'))
+      .finally(() => setReading(false));
   };
 
   const e = (k: string) => shown(errors, k, attempted);
+  const otherLength = draft.otherCategory.trim().length;
   return (
     <div className="wiz-fields">
       <Field id="title" label="Title" error={e('title')} hint={`${draft.title.length}/${LIMITS.titleMax}`}>
@@ -63,6 +69,23 @@ export function BasicsStep({ draft, update, errors, attempted }: StepProps) {
           ))}
         </select>
       </Field>
+
+      {draft.category === 'other' && (
+        <Field
+          id="other-category"
+          label="Name the category"
+          error={e('other-category')}
+          hint={`${otherLength}/${LIMITS.otherCategoryMax}`}
+        >
+          <input
+            id="other-category"
+            value={draft.otherCategory}
+            placeholder="For example, Sanitation"
+            onChange={(ev) => update({ otherCategory: ev.target.value })}
+            {...fieldAria('other-category', e('other-category'), `${otherLength}/${LIMITS.otherCategoryMax}`)}
+          />
+        </Field>
+      )}
 
       <Field id="city" label="City or town" error={e('city')}>
         <input
@@ -120,7 +143,7 @@ export function BasicsStep({ draft, update, errors, attempted }: StepProps) {
           </div>
         </div>
         <p id="cover-msg" className={coverError ? 'form-error' : 'cpanel-hint'} role={coverError ? 'alert' : undefined}>
-          {coverError || 'JPG, PNG or WebP, 1 MB or smaller.'}
+          {coverError || (reading ? 'Preparing the picture…' : 'JPG, PNG or WebP, up to 10 MB. Large pictures are shrunk to 1600 px.')}
         </p>
       </div>
     </div>

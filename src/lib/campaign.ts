@@ -10,6 +10,13 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   other: 'Other',
 };
 
+/** The label a reader sees. For "other", the creator's own name wins when they gave one. */
+export function categoryText(category: Category | '', otherCategory?: string): string {
+  if (!category) return '';
+  const own = otherCategory?.trim();
+  return category === 'other' && own ? own : CATEGORY_LABEL[category];
+}
+
 export const STATUS_LABEL: Record<CampaignStatus, string> = {
   raising: 'Raising',
   in_vote: 'Vote open',

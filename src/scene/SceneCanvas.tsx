@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing';
 import { Vault } from './Vault';
+import { Money } from './Money';
 import { isSmall } from './env';
 
 type Props = {
@@ -31,6 +32,7 @@ export default function SceneCanvas({ band, loop, onCreated, onMount, onFirstFra
         }}
       >
         <Vault onMount={onMount} onFirstFrame={onFirstFrame} />
+        <Money />
         {bloom && (
           <EffectComposer>
             <Bloom intensity={0.42} radius={0.55} luminanceThreshold={0.88} mipmapBlur />

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Campaign, Milestone } from '../../types';
 import { useTx } from '../../hooks/useTx';
+import { emitFlow } from '../../scene/flow';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/States';
 import { Field, fieldAria } from '../create/Field';
@@ -141,6 +142,7 @@ function ReleaseForm({ c, requested, onRequested }: { c: Campaign; requested: nu
     try {
       await run(`Request release of milestone ${index + 1}`);
       onRequested(c.id, index);
+      emitFlow('ring'); // a pulse through the vault
       setDone(`Release requested for milestone ${index + 1}. Backers will vote on it.`);
       setProof('');
       setNotes('');

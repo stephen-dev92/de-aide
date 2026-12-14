@@ -1,5 +1,5 @@
 import type { CampaignDraft } from '../../types';
-import { CATEGORY_LABEL } from '../../lib/campaign';
+import { categoryText } from '../../lib/campaign';
 import { usdc } from '../../lib/format';
 import { Button } from '../ui/Button';
 
@@ -18,7 +18,7 @@ export function ReviewStep({ draft, connected, deploying, error, onDeploy }: Pro
     <div className="review">
       <dl className="review-list">
         <div><dt>Title</dt><dd>{draft.title}</dd></div>
-        <div><dt>Category</dt><dd>{draft.category ? CATEGORY_LABEL[draft.category] : ''} · {draft.city}</dd></div>
+        <div><dt>Category</dt><dd>{categoryText(draft.category, draft.otherCategory)} · {draft.city}</dd></div>
         <div><dt>Goal</dt><dd>{usdc(draft.goalUsdc)}</dd></div>
         <div><dt>Deadline</dt><dd>{draft.deadline}</dd></div>
         <div><dt>Milestones</dt><dd>{draft.milestones.length} totalling {usdc(total)}</dd></div>
