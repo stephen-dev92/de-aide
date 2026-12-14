@@ -181,10 +181,11 @@ export function Vault({ onMount, onFirstFrame }: Props) {
     // targets for the rig and camera: the scroll story, or the page's pose
     const t = scroll
       ? {
+          // on phones the vault lives in the band above the text, so it is smaller and centred there
           x: small ? 0 : s.x,
-          y: (small ? 2 : 0) + s.y,
-          scale: 1,
-          camZ: s.camZ + (small ? 8.5 : 0),
+          y: small ? s.y * 0.5 : s.y,
+          scale: small ? 1 : 1,
+          camZ: s.camZ + (small ? 3.2 : 0),
           dim: 1,
           coin: Math.min(1, s.rate / 1.7),
           spin: 0.05,

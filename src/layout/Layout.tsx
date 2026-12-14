@@ -32,8 +32,8 @@ export function Layout() {
   const [load, setLoad] = useState({ pct: 20, text: 'Loading the vault' });
   const readyTimer = useRef<number>();
 
-  // On phones, every page except Home puts the vault in a band above the content.
-  const band = phone && pathname !== '/';
+  // On phones, every page puts the vault in a band above the content, Home included.
+  const band = phone;
 
   useReveal();
 

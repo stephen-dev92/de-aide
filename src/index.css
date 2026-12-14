@@ -6,7 +6,7 @@ em{font-family:'Instrument Serif',serif;font-weight:400}
 .scene{position:fixed;inset:0;z-index:0;pointer-events:none}
 .scene canvas{display:block;width:100%;height:100%}
 /* phones, non-home pages: the vault gets a band above the content */
-.scene--band{inset:0 0 auto 0;height:42vh;height:42svh}
+.scene--band{inset:0 0 auto 0;height:var(--band-h)}
 .scene--band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:48px;background:linear-gradient(transparent,var(--bg))}
 .glow{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 50% at 70% 45%,#FF6A1A1F,transparent 70%),radial-gradient(40% 40% at 10% 90%,#FF6A1A12,transparent 70%)}
 .grain{position:fixed;inset:-50%;z-index:2;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(4) infinite}
@@ -75,15 +75,16 @@ h2 em{letter-spacing:-.01em}
 .vote .btns{display:flex;gap:10px;margin-top:18px}
 .vote .btns .btn{flex:1;justify-content:center}
 .vote .btn.picked{background:var(--or);border-color:var(--or);color:#120800}
-@media(max-width:760px){
-  section.ch,section.ch.r{align-items:flex-end;justify-content:flex-start;padding:100px 20px 72px}
-  .card{background:linear-gradient(180deg,#09090A00,#09090AE6 22%);padding-top:40px;width:100%}
-  .hero .card{background:none}
-  section.ch.hero{align-items:flex-end}
+/* phones: the vault band sits at the top; each chapter's text starts below it, never behind it */
+@media(max-width:759px){
+  section.ch,section.ch.r{align-items:flex-start;justify-content:flex-start;padding:calc(var(--band-h) + 24px) 20px 72px;min-height:100svh}
+  .card{width:100%;padding-top:0}
+  section.ch.hero{min-height:100svh}
 }
 
 /* closing section + footer */
 #start{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px clamp(20px,6vw,96px) 0;text-align:center;align-items:center}
+@media(max-width:759px){#start{padding:calc(var(--band-h) + 24px) 20px 0;justify-content:flex-start}}
 #start h2{font-size:clamp(48px,7.5vw,112px);max-width:12ch}
 #start p{color:#CFC8BF;margin:22px auto 0;max-width:46ch;font-size:18px}
 #start .cta{justify-content:center}

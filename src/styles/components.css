@@ -134,7 +134,7 @@ nav .links a:focus-visible, nav a:focus-visible { outline: var(--focus); outline
 
 /* on phones the vault band sits at the top, so the page starts below it */
 @media (max-width: 759px) {
-  .has-band .page { padding-top: calc(42svh + 24px); }
+  .has-band .page { padding-top: calc(var(--band-h) + 24px); }
 }
 
 /* ---------- dev-only test controls ---------- */
