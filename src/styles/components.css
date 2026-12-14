@@ -150,3 +150,72 @@ nav .links a:focus-visible, nav a:focus-visible { outline: var(--focus); outline
 }
 .devtools button:focus-visible { outline: var(--focus); }
 @media (max-width: 759px) { .devtools { max-width: calc(100% - 32px); bottom: 150px; } }
+
+/* ---------- explore: filters, campaign grid and cards ---------- */
+.sample-note { margin: 0; color: var(--dim); font-size: 14px; }
+.explore-tools { display: grid; gap: 12px; }
+@media (min-width: 760px) { .explore-tools { grid-template-columns: minmax(0, 1fr) 180px 180px; } }
+.ffield { display: grid; gap: 6px; min-width: 0; }
+.ffield label { color: var(--dim); font: 600 13px var(--font-ui); }
+.ffield input, .ffield select {
+  width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2); background: var(--bg); color: var(--ink);
+  font: 500 16px var(--font-ui);
+}
+.ffield input::placeholder { color: var(--dim); }
+.ffield input:focus-visible, .ffield select:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fchip {
+  min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill);
+  border: 1px solid var(--line-2); background: var(--bg); color: var(--ink-2);
+  font: 600 14px var(--font-ui); cursor: pointer;
+}
+.fchip:hover { border-color: var(--or); color: var(--ink); }
+.fchip:focus-visible { outline: var(--focus); outline-offset: 3px; }
+.fchip[aria-pressed='true'] { background: var(--or); border-color: var(--or); color: var(--or-ink); }
+.result-count { margin: 0; color: var(--dim); font-size: 14px; }
+.cgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) { .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cgrid > li { min-width: 0; }
+
+.ccard {
+  height: 100%; display: grid; gap: 12px; padding: 16px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg); color: var(--ink); text-decoration: none;
+  transition: border-color .3s var(--ease), transform .3s var(--ease);
+}
+.ccard:hover { border-color: var(--or); transform: translateY(-2px); }
+.ccard:focus-visible { outline: var(--focus); outline-offset: 3px; }
+.ccard-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ccard-kick { color: var(--dim); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.ccard-title { margin: 0; font: 800 20px/1.2 var(--font-ui); letter-spacing: -.01em; }
+.ccard-sum { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.ccard-foot { display: flex; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 13px; }
+.ccard-status { margin: 0; color: var(--dim); font-size: 13px; }
+
+.ctag {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; flex: none;
+  border-radius: var(--radius-pill); border: 1px solid var(--line-2);
+  color: var(--ink-2); font: 600 12px var(--font-ui); white-space: nowrap;
+}
+.ctag--in_vote { border-color: var(--or); color: var(--or2); }
+.ctag--refunding { border-color: var(--danger); color: var(--danger); }
+.ctag--complete { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+.pbar { height: 6px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+.pbar > span { display: block; height: 100%; background: var(--or); transition: width .6s var(--ease); }
+
+/* the slab stack: one bar per milestone, coloured by its status */
+.slab-stack {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
+  height: 96px; padding: 8px 0; border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.slab-stack i { display: block; width: 72%; height: 12px; border-radius: 4px; background: var(--or); opacity: .3; }
+.slab-stack i.is-released { background: var(--ink); opacity: 1; box-shadow: 0 0 14px var(--ink); }
+.slab-stack i.is-vote { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .slab-stack i.is-vote { animation: slab-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes slab-pulse { 50% { opacity: .45; } }

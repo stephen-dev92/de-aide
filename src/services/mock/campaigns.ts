@@ -1,0 +1,234 @@
+// MOCK campaigns. Every record is a sample (isSample: true) and none of it is on chain.
+// Deadlines are relative to today so the demo never goes stale.
+import { delay } from '../delay';
+import type { CampaignService } from '../campaigns';
+import type { Campaign, Milestone, MilestoneStatus } from '../../types';
+
+const DAY = 864e5;
+const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
+const agoDays = (n: number) => new Date(Date.now() - n * DAY).toISOString();
+
+// Vote weights are only meaningful while a milestone is in vote or already released.
+function ms(index: number, title: string, description: string, amountUsdc: number, status: MilestoneStatus): Milestone {
+  const voted = status !== 'locked';
+  return {
+    index,
+    title,
+    description,
+    amountUsdc,
+    status,
+    yesWeight: voted ? Math.round(amountUsdc * 0.8) : 0,
+    noWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.1) : 0,
+    quorumWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.5) : 0,
+  };
+}
+
+const CAMPAIGNS: Campaign[] = [
+  {
+    id: 'solar-yaba',
+    title: 'Solar kits for Yaba market stalls',
+    category: 'energy',
+    city: 'Lagos',
+    summary: 'Forty market traders get a small solar kit so their freezers and phones stay on after dark.',
+    story: 'Power cuts in Yaba cost traders their stock and their evening trade. This campaign buys panels, batteries and inverters, installed stall by stall.',
+    creator: { address: '0x4B1e9c2A7f03d8E6b5a1C9d0F2e7A8b3C4d51E09' },
+    goalUsdc: 7500,
+    raisedUsdc: 6100,
+    deadline: inDays(34),
+    status: 'raising',
+    milestones: [
+      ms(0, 'Survey and procurement', 'Site survey for all forty stalls and purchase of panels and batteries.', 2500, 'locked'),
+      ms(1, 'Installation, first twenty stalls', 'Install and commission the first half of the kits.', 2500, 'locked'),
+      ms(2, 'Installation, remaining stalls', 'Finish the second half and hand over maintenance logs.', 2500, 'locked'),
+    ],
+    backerCount: 41,
+    isSample: true,
+    createdAt: agoDays(21),
+  },
+  {
+    id: 'vaccine-fridge-ibadan',
+    title: 'Vaccine fridge for a clinic in Ibadan',
+    category: 'health',
+    city: 'Ibadan',
+    summary: 'A solar vaccine refrigerator for a primary clinic that has lost doses to power failures.',
+    story: 'The clinic on the Bodija road keeps children’s vaccines cold with a generator it cannot always fuel. A solar fridge removes that risk.',
+    creator: { address: '0x9a2F6e0B1c7D4a83E5f0C2b9d1A6e7F8c3B40a21' },
+    goalUsdc: 4000,
+    raisedUsdc: 4000,
+    deadline: inDays(-3),
+    status: 'in_vote',
+    milestones: [
+      ms(0, 'Purchase and delivery', 'Buy the solar vaccine fridge and deliver it to the clinic.', 1000, 'released'),
+      ms(1, 'Installation and temperature log', 'Install, connect the panel and run thirty days of temperature logs.', 1500, 'in_vote'),
+      ms(2, 'Staff training', 'Train two nurses on the fridge and the alarm system.', 1500, 'locked'),
+    ],
+    backerCount: 58,
+    isSample: true,
+    createdAt: agoDays(60),
+  },
+  {
+    id: 'bootcamp-enugu',
+    title: 'Coding bootcamp for forty students in Enugu',
+    category: 'education',
+    city: 'Enugu',
+    summary: 'Twelve weeks of hands-on web development for forty learners, with a mentor for every five.',
+    story: 'Most applicants to this bootcamp cannot pay tuition up front. Funding covers laptops, mentors and a stipend for the weeks spent in class.',
+    creator: { address: '0x1cE7d3A9b0F5e2C8a6D4f1B7e9c0A3d2E8b6F547' },
+    goalUsdc: 12000,
+    raisedUsdc: 9800,
+    deadline: inDays(12),
+    status: 'raising',
+    milestones: [
+      ms(0, 'Cohort one, weeks 1–3', 'Laptops, venue and the first mentor cohort.', 3000, 'locked'),
+      ms(1, 'Cohort one, weeks 4–8', 'Project phase with weekly reviews.', 3000, 'locked'),
+      ms(2, 'Cohort one, weeks 9–12', 'Capstone builds and demo day.', 3000, 'locked'),
+      ms(3, 'Placement support', 'Interview coaching and placement reports for the cohort.', 3000, 'locked'),
+    ],
+    backerCount: 77,
+    isSample: true,
+    createdAt: agoDays(35),
+  },
+  {
+    id: 'borehole-kano',
+    title: 'Borehole and hand pumps in Dala ward',
+    category: 'water',
+    city: 'Kano',
+    summary: 'One solar-powered borehole and two hand pumps for a ward that walks an hour to the nearest tap.',
+    story: 'The ward has no working water point since the last one dried out. The borehole is drilled, tested and handed to a water committee.',
+    creator: { address: '0xD05b8a2E6c1F9e3B7d4A0c5f8E2b1C6a9D3e7F14' },
+    goalUsdc: 9000,
+    raisedUsdc: 9000,
+    deadline: inDays(-40),
+    status: 'active',
+    milestones: [
+      ms(0, 'Survey and drilling', 'Geophysical survey and drilling to aquifer depth.', 3000, 'released'),
+      ms(1, 'Pump and solar array', 'Install the pump, panels and water tank.', 3000, 'released'),
+      ms(2, 'Water test and handover', 'Lab test of the water and handover to the committee.', 3000, 'locked'),
+    ],
+    backerCount: 112,
+    isSample: true,
+    createdAt: agoDays(120),
+  },
+  {
+    id: 'mobile-clinic-kaduna',
+    title: 'Mobile clinic outreach in Kaduna',
+    category: 'health',
+    city: 'Kaduna',
+    summary: 'Monthly outreach visits to four rural communities with a nurse, a midwife and basic medicines.',
+    story: 'The clinic cannot reach villages beyond the district line. This campaign pays for a vehicle fuel budget and four months of outreach.',
+    creator: { address: '0x6F3c0eA7b2D9e1C5a8f4B0d6E3c9A2b7F1e8D5a0' },
+    goalUsdc: 6000,
+    raisedUsdc: 2300,
+    deadline: inDays(-9),
+    status: 'refunding',
+    milestones: [
+      ms(0, 'Month one outreach', 'Four village visits with medicines and checks.', 1500, 'locked'),
+      ms(1, 'Month two outreach', 'Repeat visits and referral transport.', 1500, 'locked'),
+      ms(2, 'Month three outreach', 'Repeat visits and a community health report.', 1500, 'locked'),
+      ms(3, 'Month four outreach', 'Final visits and handover of records.', 1500, 'locked'),
+    ],
+    backerCount: 19,
+    isSample: true,
+    createdAt: agoDays(90),
+  },
+  {
+    id: 'rainwater-calabar',
+    title: 'Rainwater tanks for three schools in Calabar',
+    category: 'water',
+    city: 'Calabar',
+    summary: 'Roof gutters and 5,000-litre tanks for three primary schools that share one broken tap.',
+    story: 'Pupils carry water from home to school every day. These tanks catch the rain from the school roofs and feed a handwashing station.',
+    creator: { address: '0x2bE9a4C1d7F0e6B3a8D5c2F9b1E4a7d0C6f3B812' },
+    goalUsdc: 5000,
+    raisedUsdc: 5000,
+    deadline: inDays(-60),
+    status: 'complete',
+    milestones: [
+      ms(0, 'Gutters and tanks, school one', 'Gutters, stand and tank at the first school.', 1500, 'released'),
+      ms(1, 'Gutters and tanks, school two', 'Same install at the second school.', 1500, 'released'),
+      ms(2, 'Gutters, tanks and handwashing', 'Install at the third school with handwashing stations.', 2000, 'released'),
+    ],
+    backerCount: 64,
+    isSample: true,
+    createdAt: agoDays(150),
+  },
+  {
+    id: 'library-ph',
+    title: 'Community library in Port Harcourt',
+    category: 'education',
+    city: 'Port Harcourt',
+    summary: 'A reading room with two thousand donated books, open to every school in the township.',
+    story: 'The township has one library, and it closed in 2024. This campaign reopens the room, buys shelving and pays a part-time librarian.',
+    creator: { address: '0x8dA1f5C0e9B3a7D2c6F4e8b1A0d9C3f7E5a2B461' },
+    goalUsdc: 3500,
+    raisedUsdc: 1200,
+    deadline: inDays(5),
+    status: 'raising',
+    milestones: [
+      ms(0, 'Room and shelving', 'Repair the room and build the shelves.', 1500, 'locked'),
+      ms(1, 'Books and catalogue', 'Sort and catalogue the donated books.', 1000, 'locked'),
+      ms(2, 'Librarian, first six months', 'Stipend for a part-time librarian.', 1000, 'locked'),
+    ],
+    backerCount: 14,
+    isSample: true,
+    createdAt: agoDays(18),
+  },
+  {
+    id: 'minigrid-lokoja',
+    title: 'Mini-grid for a fishing village near Lokoja',
+    category: 'energy',
+    city: 'Lokoja',
+    summary: 'A solar mini-grid for two hundred households and the smokehouses that dry the catch.',
+    story: 'The village runs its smokehouses on firewood and its homes on kerosene. A shared solar grid with metered access cuts both costs.',
+    creator: { address: '0xF4c2D8b6A1e0C7f3B9a5d2E8c1F6b4A0e7D93c25' },
+    goalUsdc: 20000,
+    raisedUsdc: 13500,
+    deadline: inDays(48),
+    status: 'raising',
+    milestones: [
+      ms(0, 'Generation and storage', 'Panels, batteries and the inverter house.', 4000, 'locked'),
+      ms(1, 'Distribution poles', 'Poles and cable to the first hundred homes.', 4000, 'locked'),
+      ms(2, 'Distribution, remaining homes', 'Cable and meters to the rest of the village.', 4000, 'locked'),
+      ms(3, 'Smokehouse connections', 'Electric dryers for four smokehouses.', 4000, 'locked'),
+      ms(4, 'Operations and maintenance', 'Twelve months of maintenance and metering.', 4000, 'locked'),
+    ],
+    backerCount: 96,
+    isSample: true,
+    createdAt: agoDays(44),
+  },
+  {
+    id: 'feeder-road-ogbomoso',
+    title: 'Grading and drainage for a feeder road in Ogbomoso',
+    category: 'infrastructure',
+    city: 'Ogbomoso',
+    summary: 'Gravel grading and two culverts on a two-kilometre feeder road that floods every rainy season.',
+    story: 'Farm produce from eight villages rots on the feeder road each year. This campaign pays for grading, culverts and a drainage ditch.',
+    creator: { address: '0x3aC8e1F5b9D2a6C0e4F7b1D8a3E9c5B2f0A7d6e8' },
+    goalUsdc: 15000,
+    raisedUsdc: 15000,
+    deadline: inDays(-5),
+    status: 'in_vote',
+    milestones: [
+      ms(0, 'Grading, first kilometre', 'Grade and compact the first kilometre.', 5000, 'released'),
+      ms(1, 'Culverts and drainage', 'Two culverts and the drainage ditch on the second kilometre.', 5000, 'in_vote'),
+      ms(2, 'Final grading and inspection', 'Final grading and an independent inspection.', 5000, 'locked'),
+    ],
+    backerCount: 88,
+    isSample: true,
+    createdAt: agoDays(75),
+  },
+];
+
+const clone = (c: Campaign): Campaign => ({ ...c, milestones: c.milestones.map((m) => ({ ...m })) });
+
+export const mockCampaigns: CampaignService = {
+  async list() {
+    await delay();
+    return CAMPAIGNS.map(clone);
+  },
+  async get(id) {
+    await delay();
+    const found = CAMPAIGNS.find((c) => c.id === id);
+    return found && clone(found);
+  },
+};
