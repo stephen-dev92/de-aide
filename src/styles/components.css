@@ -157,13 +157,18 @@ nav .links a:focus-visible, nav a:focus-visible { outline: var(--focus); outline
 @media (min-width: 760px) { .explore-tools { grid-template-columns: minmax(0, 1fr) 180px 180px; } }
 .ffield { display: grid; gap: 6px; min-width: 0; }
 .ffield label { color: var(--dim); font: 600 13px var(--font-ui); }
-.ffield input, .ffield select {
+.ffield input, .ffield select, .ffield textarea {
   width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--radius-sm);
   border: 1px solid var(--line-2); background: var(--bg); color: var(--ink);
   font: 500 16px var(--font-ui);
 }
-.ffield input::placeholder { color: var(--dim); }
-.ffield input:focus-visible, .ffield select:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.ffield textarea { padding: 12px 14px; min-height: 96px; resize: vertical; line-height: 1.5; }
+.ffield input::placeholder, .ffield textarea::placeholder { color: var(--dim); }
+.ffield input:focus-visible, .ffield select:focus-visible, .ffield textarea:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.ffield[aria-invalid] { color: var(--danger); }
+.ffield input[aria-invalid='true'], .ffield select[aria-invalid='true'], .ffield textarea[aria-invalid='true'] { border-color: var(--danger); }
+.ffield-label { color: var(--dim); font: 600 13px var(--font-ui); }
+.ffield-label + .cover { margin-top: 2px; }
 .fchips { display: flex; flex-wrap: wrap; gap: 8px; }
 .fchip {
   min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill);
@@ -220,6 +225,73 @@ nav .links a:focus-visible, nav a:focus-visible { outline: var(--focus); outline
 }
 @keyframes slab-pulse { 50% { opacity: .45; } }
 .ctag--released { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+/* ---------- create wizard ---------- */
+.cwiz { gap: 20px; }
+.stepper { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.step-btn {
+  min-height: 44px; display: inline-flex; align-items: center; gap: 10px; padding: 0 14px;
+  border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: var(--bg);
+  color: var(--dim); font: 600 14px var(--font-ui); cursor: pointer;
+}
+.step-btn:not(:disabled):hover { color: var(--ink); border-color: var(--or); }
+.step-btn:disabled { opacity: .55; cursor: default; }
+.step-btn[aria-current='step'] { color: var(--or-ink); background: var(--or); border-color: var(--or); opacity: 1; }
+.step-btn:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.step-n {
+  width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%;
+  border: 1px solid currentColor; font-size: 12px;
+}
+.wiz-body { display: grid; gap: 16px; max-width: 680px; }
+.wiz-head { margin: 8px 0 0; font: 800 26px/1.2 var(--font-ui); letter-spacing: -.02em; }
+.wiz-head:focus { outline: none; }
+.wiz-head:focus-visible { outline: var(--focus); outline-offset: 4px; }
+.wiz-count { display: block; color: var(--dim); font: 600 13px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.wiz-fields { display: grid; gap: 18px; }
+.wiz-nav { display: flex; gap: 12px; flex-wrap: wrap; max-width: 680px; }
+.wiz-discard { max-width: 680px; }
+.text-btn {
+  min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--dim);
+  font: 600 14px var(--font-ui); text-decoration: underline; cursor: pointer;
+}
+.text-btn:hover { color: var(--ink); }
+.text-btn:focus-visible { outline: var(--focus); outline-offset: 2px; }
+
+.cover { display: grid; gap: 12px; }
+.cover-img { width: 100%; max-width: 360px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.cover-empty {
+  width: 100%; max-width: 360px; aspect-ratio: 16 / 9; display: grid; place-items: center;
+  border: 1px dashed var(--line-2); border-radius: var(--radius-sm); color: var(--dim); font-size: 14px;
+}
+.cover-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cover-actions input[type='file'] { color: var(--ink-2); font: 500 14px var(--font-ui); max-width: 100%; }
+.cover-actions input[type='file']::file-selector-button {
+  min-height: 44px; margin-right: 12px; padding: 0 16px; border-radius: var(--radius-pill);
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: 600 14px var(--font-ui); cursor: pointer;
+}
+.cover-actions input[type='file']:focus-visible { outline: var(--focus); outline-offset: 3px; }
+
+.mdraft { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.mdraft-item { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.mdraft-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mdraft-head h3 { margin: 0; font: 700 18px var(--font-ui); }
+.mdraft-moves { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mdraft-moves .icon-btn { border: 1px solid var(--line-2); }
+.mdraft-remove { min-height: 44px; padding: 0 16px; font-size: 14px; }
+.mdraft-foot { display: grid; gap: 8px; justify-items: start; }
+
+.review { display: grid; gap: 22px; }
+.review-list { margin: 0; display: grid; gap: 0; }
+.review-list > div { display: grid; grid-template-columns: minmax(96px, 140px) 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.review-list dt { color: var(--dim); font-size: 14px; }
+.review-list dd { margin: 0; color: var(--ink); font-size: 16px; overflow-wrap: anywhere; }
+.review-milestones { margin: 0; padding: 0 0 0 20px; display: grid; gap: 8px; color: var(--ink-2); }
+.review-milestones li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rules h3 { margin: 0 0 8px; font: 700 18px var(--font-ui); }
+.rules ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.deploy { display: grid; gap: 10px; justify-items: start; }
+.deploy .btn { min-width: 220px; justify-content: center; }
+.deploy .cpanel-hint, .deploy .form-error { margin: 0; }
 
 /* ---------- campaign page: hero, funding bar, tabs, milestones, activity, side panel ---------- */
 .cpage { gap: 28px; }

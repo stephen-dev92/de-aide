@@ -3,6 +3,8 @@
 import { delay } from '../delay';
 import type { CampaignService } from '../campaigns';
 import type { CampaignStatus, Campaign, ChainEvent, Milestone, MilestoneStatus, PledgeStatus } from '../../types';
+import { mockWallet } from './wallet';
+import { randomHex } from '../delay';
 
 const DAY = 864e5;
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
@@ -292,6 +294,45 @@ export const mockCampaigns: CampaignService = {
     await delay();
     const found = CAMPAIGNS.find((c) => c.id === id);
     return found && clone(found);
+  },
+  async create(draft) {
+    await delay(400, 900);
+    // The creator is whoever is connected. The mock wallet keeps that in localStorage.
+    const session = await mockWallet.restore();
+    const slug = draft.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40);
+    const id = `${slug || 'campaign'}-${randomHex(2)}`;
+    const deadline = new Date(`${draft.deadline}T23:59:59`).toISOString();
+    CAMPAIGNS.unshift({
+      id,
+      title: draft.title,
+      category: draft.category === '' ? 'other' : draft.category,
+      city: draft.city,
+      summary: draft.summary,
+      story: draft.story,
+      creator: { address: session?.address ?? `0x${randomHex(20)}` },
+      goalUsdc: draft.goalUsdc,
+      raisedUsdc: 0,
+      deadline,
+      status: 'raising',
+      milestones: draft.milestones.map((m, i) => ({
+        index: i,
+        title: m.title,
+        description: m.description,
+        amountUsdc: m.amountUsdc,
+        status: 'locked' as const,
+        yesWeight: 0,
+        noWeight: 0,
+        quorumWeight: 0,
+      })),
+      backerCount: 0,
+      isSample: false,
+      createdAt: new Date().toISOString(),
+    });
+    return id;
   },
   async events(id) {
     await delay(400, 900);

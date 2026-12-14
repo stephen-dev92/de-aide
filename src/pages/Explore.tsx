@@ -60,7 +60,7 @@ export function Explore() {
       <p className="kick">Explore</p>
       <h1 className="page-title">Explore campaigns</h1>
       <p className="page-lede">Money sits in escrow and is released per milestone, only when backers vote yes.</p>
-      <p className="sample-note">Sample campaigns. This is demo data and nothing here is on chain.</p>
+      <p className="sample-note">Sample campaigns are marked. Nothing here is on chain yet.</p>
 
       <div className="explore-tools">
         <div className="ffield">
