@@ -2,7 +2,7 @@
 // Deadlines are relative to today so the demo never goes stale.
 import { delay } from '../delay';
 import type { CampaignService } from '../campaigns';
-import type { Campaign, Milestone, MilestoneStatus } from '../../types';
+import type { CampaignStatus, Campaign, ChainEvent, Milestone, MilestoneStatus, PledgeStatus } from '../../types';
 
 const DAY = 864e5;
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
@@ -20,6 +20,9 @@ function ms(index: number, title: string, description: string, amountUsdc: numbe
     yesWeight: voted ? Math.round(amountUsdc * 0.8) : 0,
     noWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.1) : 0,
     quorumWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.5) : 0,
+    proofUri: voted ? `ipfs://bafybeisample${index}${amountUsdc}proof` : undefined,
+    proofNotes: voted ? 'Receipts and photos uploaded by the creator. Sample data.' : undefined,
+    voteEndsAt: status === 'in_vote' ? inDays(4) : undefined,
   };
 }
 
@@ -221,6 +224,65 @@ const CAMPAIGNS: Campaign[] = [
 
 const clone = (c: Campaign): Campaign => ({ ...c, milestones: c.milestones.map((m) => ({ ...m })) });
 
+const BACKERS = [
+  '0x5C0e2aD9b7F1c4E8a3d6B0f2C9e5A1d7F4b8E302',
+  '0xa7D31f0cE9b5a2C8d4F6e1B3a0c7D9f2E5b8A1c4',
+  '0xE2b9c6F0a3D7e1B5c8A4d2F9b0E6a3C7d1F8e590',
+  '0x0f8B4d2A6c9E1b7F3a5D0e8C2b6A9d4F1c7E3a62',
+];
+
+/** Deterministic fake transaction hash, so the same campaign always shows the same events. */
+function fakeHash(seed: string, n: number): `0x${string}` {
+  let x = n + 1;
+  for (const ch of seed) x = (x * 31 + ch.charCodeAt(0)) % 4294967291;
+  let out = '';
+  for (let i = 0; i < 64; i++) {
+    x = (x * 1103515245 + 12345) % 4294967291;
+    out += (x % 16).toString(16);
+  }
+  return `0x${out}`;
+}
+
+/** Builds a plausible event history from the campaign's current state. Sample only. */
+function eventsFor(c: Campaign): ChainEvent[] {
+  const raw: Omit<ChainEvent, 'id' | 'txHash' | 'blockNumber' | 'timestamp'>[] = [];
+  const share = [0.5, 0.3, 0.2];
+  let paid = 0;
+  share.forEach((s, i) => {
+    const amount = i === share.length - 1 ? c.raisedUsdc - paid : Math.round(c.raisedUsdc * s);
+    paid += amount;
+    if (amount > 0) raw.push({ type: 'Contributed', campaignId: c.id, actor: BACKERS[i], amountUsdc: amount });
+  });
+  for (const m of c.milestones) {
+    if (m.status === 'locked') continue;
+    raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index });
+    if (m.status === 'in_vote') {
+      raw.push({ type: 'VoteCast', campaignId: c.id, actor: BACKERS[0], milestoneIndex: m.index, amountUsdc: m.yesWeight });
+      raw.push({ type: 'VoteCast', campaignId: c.id, actor: BACKERS[1], milestoneIndex: m.index, amountUsdc: m.noWeight });
+    }
+    if (m.status === 'released') {
+      raw.push({ type: 'FundsReleased', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index, amountUsdc: m.amountUsdc });
+    }
+  }
+  const base = 9_412_000 + c.id.length * 137;
+  return raw.map((e, i) => ({
+    ...e,
+    id: `${c.id}-${i}`,
+    blockNumber: base + i * 212,
+    txHash: fakeHash(c.id, i),
+    timestamp: agoDays(Math.max(0, 60 - i * 2)),
+  }));
+}
+
+/** Pledge status for each campaign status, as a backer would see it. */
+const POSITION_STATUS: Record<CampaignStatus, PledgeStatus> = {
+  raising: 'locked',
+  in_vote: 'vote_open',
+  active: 'locked',
+  refunding: 'refundable',
+  complete: 'settled',
+};
+
 export const mockCampaigns: CampaignService = {
   async list() {
     await delay();
@@ -230,5 +292,24 @@ export const mockCampaigns: CampaignService = {
     await delay();
     const found = CAMPAIGNS.find((c) => c.id === id);
     return found && clone(found);
+  },
+  async events(id) {
+    await delay(400, 900);
+    const found = CAMPAIGNS.find((c) => c.id === id);
+    return found ? eventsFor(found) : [];
+  },
+  async position(id, address) {
+    await delay(400, 900);
+    const found = CAMPAIGNS.find((c) => c.id === id);
+    // Demo rule: wallets whose last hex digit is even have backed every campaign with 250 USDC.
+    if (!found || parseInt(address.slice(-1), 16) % 2 !== 0) return null;
+    const amount = 250;
+    return {
+      campaignId: id,
+      amountUsdc: amount,
+      status: POSITION_STATUS[found.status],
+      refundableUsdc: found.status === 'refunding' ? amount : 0,
+      voteWeight: amount,
+    };
   },
 };
