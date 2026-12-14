@@ -10,6 +10,12 @@ export interface CampaignService {
    * wallet: on chain it is the transaction sender, so the caller does not pass an address.
    */
   create(draft: CampaignDraft): Promise<string>;
+  /** Every pledge the wallet holds, one per campaign it has backed. */
+  pledges(address: string): Promise<Pledge[]>;
+  /** Campaigns this wallet created. */
+  owned(address: string): Promise<Campaign[]>;
+  /** The wallet's own on-chain events, oldest first. */
+  activity(address: string): Promise<ChainEvent[]>;
   /** On-chain events for one campaign, oldest first. */
   events(id: string): Promise<ChainEvent[]>;
   /** The backer's pledge on this campaign, or null if the address has not backed it. */

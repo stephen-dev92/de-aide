@@ -2,7 +2,7 @@
 // Deadlines are relative to today so the demo never goes stale.
 import { delay } from '../delay';
 import type { CampaignService } from '../campaigns';
-import type { CampaignStatus, Campaign, ChainEvent, Milestone, MilestoneStatus, PledgeStatus } from '../../types';
+import type { CampaignStatus, Campaign, ChainEvent, Milestone, MilestoneStatus, Pledge, PledgeStatus } from '../../types';
 import { mockWallet } from './wallet';
 import { randomHex } from '../delay';
 
@@ -285,7 +285,70 @@ const POSITION_STATUS: Record<CampaignStatus, PledgeStatus> = {
   complete: 'settled',
 };
 
+// Wallet-level demo rules, based on the last hex digit of the address. Sample only.
+const hexDigit = (address: string) => parseInt(address.slice(-1), 16);
+/** Even digit: the wallet has backed every campaign with 250 USDC. */
+const isBacker = (address: string) => hexDigit(address) % 2 === 0;
+/** Odd digit: the wallet also owns two demo campaigns, on top of any it created. */
+const isDemoOwner = (address: string) => hexDigit(address) % 2 === 1;
+const DEMO_OWNED = ['vaccine-fridge-ibadan', 'solar-yaba'];
+const PLEDGE_AMOUNT = 250;
+
+function pledgeOn(c: Campaign): Pledge {
+  return {
+    campaignId: c.id,
+    amountUsdc: PLEDGE_AMOUNT,
+    status: POSITION_STATUS[c.status],
+    refundableUsdc: c.status === 'refunding' ? PLEDGE_AMOUNT : 0,
+    voteWeight: PLEDGE_AMOUNT,
+  };
+}
+
+function pledgesOf(address: string): Pledge[] {
+  return isBacker(address) ? CAMPAIGNS.map(pledgeOn) : [];
+}
+
+function ownedBy(address: string): Campaign[] {
+  const a = address.toLowerCase();
+  return CAMPAIGNS.filter(
+    (c) => c.creator.address.toLowerCase() === a || (isDemoOwner(address) && DEMO_OWNED.includes(c.id)),
+  );
+}
+
+function activityOf(address: string): ChainEvent[] {
+  const raw: Omit<ChainEvent, 'id' | 'txHash' | 'blockNumber' | 'timestamp'>[] = [];
+  for (const p of pledgesOf(address)) {
+    raw.push({ type: 'Contributed', campaignId: p.campaignId, actor: address, amountUsdc: p.amountUsdc });
+  }
+  for (const c of ownedBy(address)) {
+    for (const m of c.milestones) {
+      if (m.status !== 'locked') {
+        raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: address, milestoneIndex: m.index });
+      }
+    }
+  }
+  return raw.map((e, i) => ({
+    ...e,
+    id: `own-${i}`,
+    blockNumber: 9_412_000 + i * 180,
+    txHash: fakeHash(address, i),
+    timestamp: agoDays(Math.max(0, 60 - i * 3)),
+  }));
+}
+
 export const mockCampaigns: CampaignService = {
+  async pledges(address) {
+    await delay(400, 900);
+    return pledgesOf(address).map((p) => ({ ...p }));
+  },
+  async owned(address) {
+    await delay(400, 900);
+    return ownedBy(address).map(clone);
+  },
+  async activity(address) {
+    await delay(400, 900);
+    return activityOf(address);
+  },
   async list() {
     await delay();
     return CAMPAIGNS.map(clone);
