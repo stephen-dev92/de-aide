@@ -18,6 +18,10 @@
   /* money and light: the 3D banknotes, the pointer glow and the card spotlight */
   --paper: #F6F1E8;
   --paper-2: #DDD3C3;
+  /* the banknote: dollar green, muted to sit in the dark UI */
+  --note: #3E8058;
+  --note-2: #1B4A30;
+  --note-ink: #DCEBD8;
   --glow-or: #FF6A1A26;
   --spot: #FF6A1A2E;
   --danger: #FF6B5E;
@@ -26,6 +30,7 @@
   /* type */
   --font-ui: 'Inter Tight', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
   /* shape */
   --radius-sm: 10px;
