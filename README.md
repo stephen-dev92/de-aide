@@ -2,93 +2,136 @@
 
 **Funding that waits for proof.**
 
-De-Aide ("decentralized assistance") is a crowdfunding app where backers' money is held in a smart-contract escrow and released to the creator one milestone at a time, only when backers vote yes. No middleman, not even the platform.
+De-Aide ("decentralized assistance") is a crowdfunding app. Backers' money sits in a smart-contract escrow on Ethereum, and it leaves only by the rules below.
 
-This repository currently contains the **landing page**: a scroll-driven 3D product site built with React Three Fiber. The escrow contracts and the full dapp come next.
+> **Where it stands:** the frontend runs on mock data. The escrow contracts and the chain connection are not built yet. The API has a health check and the proof-upload helper so far. See [Status](#status).
 
-## How the escrow is meant to work
+## How the money is meant to move
 
-- **Vault, not wallet.** Pledges go into the campaign's smart contract. The creator can see them; nobody can spend them yet.
-- **Milestones up front.** The creator splits the goal into tranches before any money moves. Each tranche is locked on its own.
-- **Backer votes.** The creator posts proof (an IPFS link). Backers vote, weighted by what they gave. A passed vote releases one tranche.
-- **Refunds.** A failed vote, or 30 days of creator silence, opens refunds for everything still locked. Refunds use a pull pattern (`claimRefund()`), so no loop over backers.
-- **Stablecoin pledges.** Contributions are in USDC to avoid price swings.
-- **Login = wallet.** Connect a wallet to pledge or vote. Sign-In with Ethereum is planned only for off-chain data such as profiles and creator updates. Users are pseudonymous.
+- **Escrow.** Pledges in USDC go into the campaign's escrow contract and stay there until a milestone is released.
+- **Milestones.** The first milestone pays out when the goal is met, capped at 35% of the goal. Each later milestone unlocks only after backers approve proof of the one before. The last one is a holdback, released after a completion report. A creator never holds more than one milestone of unproven money.
+- **Votes.** A vote passes when it reaches quorum and a majority votes yes. A vote that closes without passing has failed.
+- **Refunds.** A failed vote opens refunds for everything still locked. So do 30 days without a release request, counted from the last release or request. Refunds go back to the wallet the money came from.
+- **Vote weight.** A backer's weight comes from their share of the whole campaign. In any one milestone vote, a backer counts for at most 20% of the vote.
+- **Payout address.** Each campaign has one, set at creation. It can change only between payments.
+- **No recovery phrases.** The app never asks for or shows one.
 
-## The landing page
+The full rules and their reasons are in [CLAUDE.md](CLAUDE.md#product-decisions).
 
-The vault is three glossy slabs (one per tranche) with coins spiralling into a slot. Scrolling drives six scenes: hero, vault, milestone split, backer vote, release, and call to action.
+## What is in this repo
 
-Built-in behaviour:
-- cursor parallax and bloom (desktop only)
-- pixel ratio capped (2 on desktop, 1.5 on mobile)
-- respects `prefers-reduced-motion`
-- falls back to a CSS glow when WebGL 2 is unavailable
-- the loader never traps the user (9-second timeout)
-- rendering pauses when the tab is hidden
+| Part | Folder | Built with | State |
+| --- | --- | --- | --- |
+| Frontend | repo root | Vite 8, React 18, TypeScript, React Router 7, React Three Fiber 8 | Pages on mock data: Home, Explore, Campaign, Create, Dashboard. The wallet and IPFS uploads are mocks. |
+| API | `api/` | Hono on Node, Drizzle ORM with PostgreSQL, Pinata for pinning | `GET /api/health` and the upload helper. No campaign routes, login or database schema yet. |
+| Contracts | `contracts/` | Foundry and Solidity (planned) | Not written yet. Only the env example is in the repo. |
 
-## Tech stack
+The wallet libraries (wagmi, viem, RainbowKit, TanStack Query) are installed, but no code uses them yet.
 
-| Layer | Now | Planned |
-| --- | --- | --- |
-| Landing page | Vite 5, React 18, TypeScript, Three.js 0.170, React Three Fiber 8, drei 9, @react-three/postprocessing 2 | — |
-| Contracts | — | Solidity, Foundry (unit, fuzz and invariant tests), Slither, OpenZeppelin SafeERC20 and ReentrancyGuard |
-| dApp | — | wagmi, viem, RainbowKit |
-| Deploy | — | Sepolia testnet (verified on Etherscan), frontend on Vercel |
+## Requirements
+
+- Node.js 22.12 or newer. Node 18 does not work: `npm run dev` fails.
+- npm (it comes with Node).
+- PostgreSQL for the API (later).
+- Foundry for the contracts (later).
 
 ## Getting started
 
-Requirements: Node.js 18 or newer and npm.
+Run the frontend and the API in two terminals.
 
 ```bash
 git clone https://github.com/stephen-dev92/de-aide.git
 cd de-aide
+
+# Frontend, from the repo root
 npm install
-npm run dev
+npm run dev                             # http://localhost:5173
 ```
-
-Then open the URL Vite prints (usually http://localhost:5173).
-
-Other scripts:
 
 ```bash
-npm run build     # type-check, then production build into dist/
-npm run preview   # serve the production build locally
+# API, from api/
+cd api
+npm install
+cp .env.example .env                    # first time only, then fill in. Never commit .env.
+npm run dev                             # listens on PORT (default 3001)
+curl http://localhost:3001/api/health   # {"ok":true}
 ```
 
-## Project structure
+No frontend code reads the `VITE_` variables yet, so `.env.local` is optional for now. When you need it, copy `.env.example` to `.env.local` at the repo root.
+
+## Environment files
+
+Every folder that holds secrets has a `.env.example` with the same names and no values. Real `.env` files are git-ignored.
+
+| File | Read by | Variables | Public? |
+| --- | --- | --- | --- |
+| `.env.local` (repo root) | Vite, which sends `VITE_*` values to the browser | `VITE_CHAIN_ID`, `VITE_API_URL`, `VITE_RPC_URL`, `VITE_WALLETCONNECT_PROJECT_ID`, `VITE_USDC_ADDRESS`. None is read by code yet. | Public only. |
+| `api/.env` | The API | Read by code today: `PORT`, `PINNING_TOKEN`, `PINATA_GATEWAY`. Planned: `SIWE_DOMAIN`, `DATABASE_URL`, `SEPOLIA_RPC_URL`, `FACTORY_ADDRESS`, `DEPLOY_START_BLOCK`, `CONFIRMATIONS`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `USDC_ADDRESS`. | Secret. Server only. |
+| `contracts/.env` | Foundry, once the project exists | `SEPOLIA_RPC_URL`, `ETHERSCAN_API_KEY`, `USDC_ADDRESS` | Secret. |
+
+Rules:
+
+- Nothing secret may start with `VITE_`. Vite puts every `VITE_` value into the JavaScript that anyone can read.
+- The deployer key never goes in a `.env` file. It lives in Foundry's encrypted keystore.
+- Run `git status` before every commit. No `.env` file should be listed.
+
+## Scripts
+
+Frontend (repo root):
+
+- `npm run dev`: dev server with hot reload
+- `npm run build`: type-check, then build into `dist/`
+- `npm run preview`: serve the built site
+
+API (`api/`):
+
+- `npm run dev`: run the API with file watching, reading `api/.env`
+- `npm run typecheck`: type-check without building
+
+## Project layout
 
 ```
-index.html                 HTML shell, fonts, favicon
-src/
-  main.tsx                 React entry point
-  App.tsx                  page layout, loader, scroll and reveal wiring
-  index.css                global styles (ported from the original page)
-  components/
-    Nav.tsx                top navigation and wallet button (demo)
-    Hero.tsx               hero copy and rotating pledge ticker
-    Chapter.tsx            full-height scroll section wrapper
-    VoteBox.tsx            sample vote card
-    Loader.tsx             progress overlay
-  scene/
-    Vault.tsx              the 3D vault: slabs, coins, vote particles, rings, dust
-    progress.ts            scroll keyframes (one per section) and sampling
-    env.ts                 pointer state, small-screen and reduced-motion checks
-public/
-  logo-mark.png            hexagon logo mark (nav and favicon)
-  favicon-512.png          larger icon for touch devices
+src/                 frontend
+  pages/             Home, Explore, Campaign, Create, Dashboard, NotFound
+  components/        campaign, create, dashboard, shell (nav, wallet, toasts, loader, dev tools), ui
+  layout/            Layout: mounts the one persistent 3D canvas around every page
+  scene/             the 3D vault: SceneCanvas, poses, money flow, carved coins
+  services/          the only layer pages call; mock/ holds the fake data
+  state/             wallet and toast contexts
+  hooks/             React hooks for motion, drafts and transactions
+  lib/               helper functions for drafts, campaign display and formatting
+  styles/            tokens.css (brand values) and components.css (UI kit)
+  types.ts           the shape of a campaign; mirrors the contract
+api/                 the API, with its own package.json and lockfile
+  src/index.ts       Hono app and server entry
+  src/lib/pinata.ts  pins proof files to IPFS
+contracts/           Foundry project (not started)
 ```
 
-### Editing the scroll choreography
+## Rules for the code
 
-Scene keyframes live in the `K` object in `src/scene/progress.ts`. Each array has one value per section, in the order of the `data-i` attributes in `App.tsx`. Values are damped toward their targets every frame, so changes blend smoothly.
+- Pages call `src/services/index.ts` only. They never import mock data or call the chain.
+- Money is whole USDC in the UI. The contract uses 6-decimal integers, and `services/` converts them.
+- Colours, fonts and easing come from `src/styles/tokens.css`.
+- Every pose change eases, and `prefers-reduced-motion` is respected.
+
+The full list is in [CLAUDE.md](CLAUDE.md).
+
+## Docs for coding agents
+
+- **CLAUDE.md** holds the product rules and the code rules. Claude Code reads it.
+- **AGENTS.md** is a copy for other coding tools that look for that file name. The two must match, so change both together.
 
 ## Status
 
 - [x] Landing page ported to React Three Fiber
+- [x] Explore, campaign page, create wizard and dashboard (mock data)
 - [ ] Foundry escrow contracts with tests
-- [ ] Deploy contracts to Sepolia
-- [ ] Campaign page, create-campaign flow, "My pledges" dashboard
+- [ ] Deploy contracts to Sepolia (verified on Etherscan)
+- [ ] Real wallet connection and Sign-In with Ethereum (the wallet is a mock)
+- [ ] API: campaign routes, login sessions, database and indexer
+- [ ] Frontend calls the chain and the API instead of mocks
+- [ ] Frontend hosted on Vercel
 - [ ] Case study
 
 ## Licence

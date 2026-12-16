@@ -63,12 +63,12 @@ h2 em{letter-spacing:-.01em}
 .stat div{border-top:1px solid var(--line);padding-top:12px;min-width:120px}
 .stat b{display:block;font-size:34px;letter-spacing:-.03em;font-weight:800}
 .stat span{color:var(--dim);font-size:14px}
-.tranche{margin-top:28px;display:grid;gap:10px}
-.tranche div{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#09090A8C;backdrop-filter:blur(8px)}
-.tranche span{color:var(--dim);font-size:14px}
-.tranche b{font-weight:600}
-.tranche .on{border-color:#FF6A1A88;background:#FF6A1A14}
-.tranche .on span{color:var(--or2)}
+.milestone-sample{margin-top:28px;display:grid;gap:10px}
+.milestone-sample div{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#09090A8C;backdrop-filter:blur(8px)}
+.milestone-sample span{color:var(--dim);font-size:14px}
+.milestone-sample b{font-weight:600}
+.milestone-sample .on{border-color:#FF6A1A88;background:#FF6A1A14}
+.milestone-sample .on span{color:var(--or2)}
 .vote{margin-top:28px;padding:18px;border:1px solid var(--line);border-radius:18px;background:#09090A99;backdrop-filter:blur(10px)}
 .vote .row{display:flex;justify-content:space-between;font-size:14px;color:#D9D3CB;margin-top:10px}
 .vote .track{height:6px;border-radius:9px;background:#FFFFFF14;margin-top:6px;overflow:hidden}

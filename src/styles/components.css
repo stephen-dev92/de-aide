@@ -276,12 +276,14 @@
   border: 1px dashed var(--line-2); border-radius: var(--radius-sm); color: var(--dim); font-size: 14px;
 }
 .cover-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.cover-actions input[type='file'] { color: var(--ink-2); font: 500 14px var(--font-ui); max-width: 100%; }
-.cover-actions input[type='file']::file-selector-button {
+.cover-actions input[type='file'], .rform input[type='file'] { color: var(--ink-2); font: 500 14px var(--font-ui); max-width: 100%; }
+.cover-actions input[type='file']::file-selector-button,
+.rform input[type='file']::file-selector-button {
   min-height: 44px; margin-right: 12px; padding: 0 16px; border-radius: var(--radius-pill);
   border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: 600 14px var(--font-ui); cursor: pointer;
 }
-.cover-actions input[type='file']:focus-visible { outline: var(--focus); outline-offset: 3px; }
+.cover-actions input[type='file']:focus-visible,
+.rform input[type='file']:focus-visible { outline: var(--focus); outline-offset: 3px; }
 
 .mdraft { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .mdraft-item { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-sm); }

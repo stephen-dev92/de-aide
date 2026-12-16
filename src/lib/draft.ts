@@ -2,6 +2,7 @@
 // Pages show the messages; the rules live here so they can be tested without rendering.
 import type { CampaignDraft, DraftMilestone } from '../types';
 import { usdc } from './format';
+import { isWalletAddress } from './address';
 
 export const STEPS = ['Basics', 'Goal and deadline', 'Milestones', 'Review and deploy'] as const;
 
@@ -15,6 +16,8 @@ export const LIMITS = {
   deadlineMaxDays: 365,
   milestonesMin: 2,
   milestonesMax: 5,
+  /** The first milestone is paid when the goal is met, so it is capped at this share of the goal. */
+  firstMilestonePercent: 35,
   otherCategoryMax: 40,
   /** Pictures up to 10 MB are accepted and shrunk in the browser before they are kept (see lib/cover.ts). */
   coverMaxBytes: 10 * 1024 * 1024,
@@ -38,6 +41,7 @@ export function emptyDraft(): CampaignDraft {
     story: '',
     goalUsdc: 0,
     deadline: '',
+    payoutAddress: '',
     milestones: [blankMilestone(), blankMilestone()],
   };
 }
@@ -57,6 +61,9 @@ export function dateBounds() {
 }
 
 export const milestonesTotal = (d: CampaignDraft) => d.milestones.reduce((a, m) => a + m.amountUsdc, 0);
+
+/** The most the first milestone can hold: its share of the goal, in whole USDC, rounded down. */
+export const firstMilestoneCap = (goal: number) => Math.floor((goal * LIMITS.firstMilestonePercent) / 100);
 
 export function basicsErrors(d: CampaignDraft): Errors {
   const e: Errors = {};
@@ -93,6 +100,13 @@ export function goalErrors(d: CampaignDraft): Errors {
   return e;
 }
 
+/** The payout address is set at creation. The field starts with the connected wallet. */
+export function payoutErrors(d: CampaignDraft): Errors {
+  return isWalletAddress(d.payoutAddress)
+    ? {}
+    : { payout: 'Enter a wallet address: 0x followed by 40 letters or numbers.' };
+}
+
 /** Errors for each milestone field, plus the count and the total against the goal. */
 export function milestoneErrors(d: CampaignDraft): Errors {
   const e: Errors = {};
@@ -106,6 +120,11 @@ export function milestoneErrors(d: CampaignDraft): Errors {
       e[`m${i}-amount`] = `Milestone ${i + 1} needs an amount of at least 1 USDC.`;
     }
   });
+  const first = d.milestones[0];
+  if (first && d.goalUsdc > 0 && !e['m0-amount'] && first.amountUsdc > firstMilestoneCap(d.goalUsdc)) {
+    e['m0-amount'] =
+      `Milestone 1 can be at most ${usdc(firstMilestoneCap(d.goalUsdc))}, which is ${LIMITS.firstMilestonePercent}% of the goal.`;
+  }
   if (milestonesTotal(d) !== d.goalUsdc) e.total = totalMessage(d);
   return e;
 }
@@ -136,6 +155,7 @@ export function loadDraft(): CampaignDraft | null {
       ...parsed,
       otherCategory: String(parsed.otherCategory ?? ''),
       goalUsdc: Number(parsed.goalUsdc) || 0,
+      payoutAddress: String(parsed.payoutAddress ?? '').trim(),
       milestones: parsed.milestones.slice(0, LIMITS.milestonesMax).map((m) => ({
         title: String(m?.title ?? ''),
         description: String(m?.description ?? ''),

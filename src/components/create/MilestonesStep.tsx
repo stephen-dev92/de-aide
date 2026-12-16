@@ -1,5 +1,5 @@
 import type { DraftMilestone } from '../../types';
-import { LIMITS, milestonesTotal, totalMessage } from '../../lib/draft';
+import { LIMITS, firstMilestoneCap, milestonesTotal, totalMessage } from '../../lib/draft';
 import { usdc } from '../../lib/format';
 import { Button } from '../ui/Button';
 import { Field, fieldAria } from './Field';
@@ -12,11 +12,20 @@ interface Props extends StepProps {
 
 const digits = (raw: string) => Number(raw.replace(/[^0-9]/g, '')) || 0;
 
+/** What releases each milestone. The roles come from position in the list. */
+function roleText(index: number, count: number) {
+  if (index === 0) return 'Released when the goal is met';
+  if (index === count - 1) return 'Final holdback, released after a completion report';
+  return `Unlocks after backers approve proof of how milestone ${index} was spent`;
+}
+
 /** Add, remove and reorder milestones, with the total checked live against the goal. */
 export function MilestonesStep({ draft, update, errors, attempted, onFocusMilestone }: Props) {
   const total = milestonesTotal(draft);
   const message = totalMessage(draft);
-  const e = (k: string) => (attempted ? errors[k] : undefined);
+  // The first milestone's cap is checked as the user types, so its error shows before they try to move on.
+  const capExceeded = draft.goalUsdc > 0 && (draft.milestones[0]?.amountUsdc ?? 0) > firstMilestoneCap(draft.goalUsdc);
+  const e = (k: string) => (attempted || (k === 'm0-amount' && capExceeded) ? errors[k] : undefined);
 
   const setMilestones = (list: DraftMilestone[]) => update({ milestones: list });
   const edit = (i: number, patch: Partial<DraftMilestone>) =>
@@ -59,6 +68,7 @@ export function MilestonesStep({ draft, update, errors, attempted, onFocusMilest
                 </Button>
               </div>
             </div>
+            <p className="cpanel-hint">{roleText(i, draft.milestones.length)}</p>
 
             <Field id={`m${i}-title`} label="Title" error={e(`m${i}-title`)}>
               <input
@@ -100,7 +110,7 @@ export function MilestonesStep({ draft, update, errors, attempted, onFocusMilest
           {canAdd ? 'Add milestone' : `Up to ${LIMITS.milestonesMax} milestones`}
         </Button>
         <p className="cpanel-hint">
-          {LIMITS.milestonesMin} to {LIMITS.milestonesMax} milestones. Each one is voted on before its money is released.
+          {LIMITS.milestonesMin} to {LIMITS.milestonesMax} milestones. The first one can be at most {LIMITS.firstMilestonePercent}% of the goal.
         </p>
       </div>
     </div>

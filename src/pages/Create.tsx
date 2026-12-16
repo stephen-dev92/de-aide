@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePose } from '../scene/usePose';
 import { createPose, type SlabStatus } from '../scene/poses';
@@ -15,6 +15,7 @@ import {
   goalErrors,
   hasErrors,
   milestoneErrors,
+  payoutErrors,
   type Errors,
 } from '../lib/draft';
 import { Button } from '../components/ui/Button';
@@ -28,7 +29,7 @@ const LAST = STEPS.length - 1;
 /** Errors for one step. The review step has none of its own; it re-checks everything on deploy. */
 function errorsFor(step: number, draft: ReturnType<typeof useDraft>['draft']): Errors {
   if (step === 0) return basicsErrors(draft);
-  if (step === 1) return goalErrors(draft);
+  if (step === 1) return { ...goalErrors(draft), ...payoutErrors(draft) };
   if (step === 2) return milestoneErrors(draft);
   return {};
 }
@@ -51,6 +52,12 @@ export function Create() {
   usePose(createPose(slabs, step === 2 ? focusMilestone : -1, phone));
 
   const update = (patch: Partial<CampaignDraft>) => setDraft((d) => ({ ...d, ...patch }));
+
+  // The payout address starts as the connected wallet. Once the creator has typed one, it is left alone.
+  useEffect(() => {
+    if (!session) return;
+    setDraft((d) => (d.payoutAddress ? d : { ...d, payoutAddress: session.address }));
+  }, [session, setDraft]);
 
   const goTo = (to: number) => {
     setStep(to);

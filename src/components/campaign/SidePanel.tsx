@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { Counter } from '../ui/Counter';
 import { billsFor, emitFlow } from '../../scene/flow';
 import { daysLeft, percentFunded } from '../../lib/campaign';
-import { PLEDGE_LABEL, quorumPercent, voteTimeLeft, yesShare } from '../../lib/campaignView';
+import { PLEDGE_LABEL, proofName, quorumPercent, shortCid, unlockText, voteTimeLeft, voteWeightText, yesShare } from '../../lib/campaignView';
 import { usdc } from '../../lib/format';
 import { proofHref } from './parts';
 
@@ -151,7 +151,8 @@ function RaisingPanel({ c, onContributed }: { c: Campaign; onContributed: (amoun
           {error && <p className="form-error" role="alert">{error}</p>}
         </>
       )}
-      <p className="cpanel-note">Your money stays in escrow. It is released per milestone, and only if backers vote yes.</p>
+      <p className="cpanel-note">Your money stays in escrow. The first milestone is paid when the goal is met. Each later one unlocks only after backers approve proof.</p>
+      <p className="cpanel-note">Refunds go back to the wallet you pay from, so keep access to that wallet.</p>
     </section>
   );
 }
@@ -191,10 +192,12 @@ function VotePanel({ c, position }: { c: Campaign; position: Pledge | null }) {
     <section className="cpanel-section" aria-labelledby="vote-title">
       <p className="cpanel-kick" id="vote-title">Vote on milestone {open.index + 1}</p>
       <p className="cpanel-title">{open.title}</p>
-      {open.proofUri && (
+      <p className="cpanel-note">{unlockText(open.index, c.milestones.length)}</p>
+      {open.proofCid && (
         <p className="cpanel-meta">
-          <a href={proofHref(open.proofUri)} target="_blank" rel="noopener noreferrer">
-            View proof<span className="sr-only"> (opens in a new tab)</span>
+          <a href={proofHref(open.proofCid)} target="_blank" rel="noopener noreferrer">
+            {proofName(open.index, c.milestones.length)} <span className="mono">{shortCid(open.proofCid)}</span>
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </p>
       )}
@@ -208,7 +211,7 @@ function VotePanel({ c, position }: { c: Campaign; position: Pledge | null }) {
       </p>
       <p className="cpanel-meta">Quorum {quorum}% · {voteTimeLeft(open.voteEndsAt)}</p>
       <p className="cpanel-meta">
-        Your vote weight: {position ? usdc(position.voteWeight) : 'none, because you have not backed this campaign'}
+        Your vote weight: {position ? voteWeightText(position.voteWeight, c.raisedUsdc) : 'none, because you have not backed this campaign'}
       </p>
 
       {voted ? (
@@ -257,6 +260,7 @@ function RefundPanel({ position }: { position: Pledge | null }) {
       <p className="cpanel-note">
         This campaign did not reach its goal, or stopped receiving votes. Backers can take their money back.
       </p>
+      <p className="cpanel-meta">Refunds go back to the wallet each backer paid from.</p>
       {!session && <p className="cpanel-meta">Connect your wallet to see your refund.</p>}
       {session && !position && <p className="cpanel-meta">You have no pledge on this campaign.</p>}
       {session && position && <p className="cpanel-value">{usdc(refundable)} refundable to you</p>}
@@ -280,7 +284,12 @@ function EscrowPanel({ c }: { c: Campaign }) {
       <p className="cpanel-kick" id="escrow-title">In escrow</p>
       <p className="cpanel-value">{usdc(c.raisedUsdc - releasedUsdc)}</p>
       <p className="cpanel-meta">{released.length} of {c.milestones.length} milestones released · {usdc(releasedUsdc)} released</p>
-      {next && <p className="cpanel-note">Next: milestone {next.index + 1}, {next.title}. Released only after a yes vote.</p>}
+      {next && (
+        <>
+          <p className="cpanel-note">Next: milestone {next.index + 1}, {next.title}.</p>
+          <p className="cpanel-note">{unlockText(next.index, c.milestones.length)}</p>
+        </>
+      )}
     </section>
   );
 }

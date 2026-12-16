@@ -17,7 +17,11 @@ export interface Milestone {
   description: string;
   amountUsdc: number;
   status: MilestoneStatus;
-  proofUri?: string;      // IPFS link posted by the creator
+  /**
+   * IPFS content id (CID) of the proof that unlocks this milestone: how the milestone before it was
+   * spent. The last milestone holds the completion report instead.
+   */
+  proofCid?: string;
   proofNotes?: string;
   voteEndsAt?: string;    // ISO timestamp, set while in vote
   yesWeight: number;      // backer weight voting yes (in USDC-weighted units)
@@ -37,6 +41,8 @@ export interface Campaign {
   /** Cover image as a data URL. Off-chain metadata, like the rest of the page copy. */
   coverUrl?: string;
   creator: Creator;
+  /** Where milestone money is paid. Set when the campaign is created; changed only between payments. */
+  payoutAddress: string;
   goalUsdc: number;
   raisedUsdc: number;
   deadline: string;       // ISO timestamp
@@ -98,5 +104,6 @@ export interface CampaignDraft {
   coverDataUrl?: string;
   goalUsdc: number;
   deadline: string;       // YYYY-MM-DD
+  payoutAddress: string;
   milestones: DraftMilestone[];
 }

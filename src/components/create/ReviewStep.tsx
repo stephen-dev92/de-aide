@@ -1,5 +1,7 @@
 import type { CampaignDraft } from '../../types';
 import { categoryText } from '../../lib/campaign';
+import { VOTE_CAP_PERCENT } from '../../lib/campaignView';
+import { LIMITS } from '../../lib/draft';
 import { usdc } from '../../lib/format';
 import { Button } from '../ui/Button';
 
@@ -21,6 +23,7 @@ export function ReviewStep({ draft, connected, deploying, error, onDeploy }: Pro
         <div><dt>Category</dt><dd>{categoryText(draft.category, draft.otherCategory)} · {draft.city}</dd></div>
         <div><dt>Goal</dt><dd>{usdc(draft.goalUsdc)}</dd></div>
         <div><dt>Deadline</dt><dd>{draft.deadline}</dd></div>
+        <div><dt>Payout address</dt><dd className="mono">{draft.payoutAddress}</dd></div>
         <div><dt>Milestones</dt><dd>{draft.milestones.length} totalling {usdc(total)}</dd></div>
       </dl>
 
@@ -36,9 +39,13 @@ export function ReviewStep({ draft, connected, deploying, error, onDeploy }: Pro
       <section className="rules" aria-labelledby="rules-title">
         <h3 id="rules-title">Backer rules</h3>
         <ul>
-          <li>Backers vote yes or no on each milestone. Votes are weighted by the USDC each backer contributed.</li>
-          <li>A milestone is released only when its vote reaches quorum and backers vote yes.</li>
-          <li>If the campaign is inactive for 30 days, backers can claim refunds of what they have not had released.</li>
+          <li>The first milestone is paid when the goal is met. It can be at most {LIMITS.firstMilestonePercent}% of the goal.</li>
+          <li>Each milestone after the first unlocks after backers approve proof of how the one before it was spent.</li>
+          <li>The last milestone is a final holdback. It unlocks after backers approve a completion report.</li>
+          <li>Votes are weighted by what each backer contributed to the whole campaign. No backer counts for more than {VOTE_CAP_PERCENT}% of a vote.</li>
+          <li>A vote passes only when it reaches quorum and a majority votes yes. If a vote closes without passing, it fails and opens refunds for everything still locked.</li>
+          <li>Refunds go back to the wallet each backer paid from. Backers are told this before they pay.</li>
+          <li>If 30 days pass without the creator requesting the next release, refunds open for everything still locked. The 30 days count from the last release or request.</li>
           <li>If the goal is not reached by the deadline, backers can claim full refunds.</li>
         </ul>
       </section>

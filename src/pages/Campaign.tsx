@@ -159,9 +159,10 @@ export function Campaign() {
                   <div className="cstory">
                     <p>{campaign.story}</p>
                     <p>
-                      Backers vote yes or no on each milestone. A milestone’s money is released only when its vote
-                      reaches quorum and backers vote yes. If the campaign stops moving for 30 days, backers can claim
-                      refunds.
+                      The first milestone is paid when the goal is met. Each later one unlocks only after backers
+                      approve proof of how the one before it was spent. The last milestone is a final holdback, released
+                      after a completion report. If 30 days pass without the creator requesting the next release, backers can claim refunds, and
+                      they go back to the wallet each backer paid from.
                     </p>
                   </div>
                 )}

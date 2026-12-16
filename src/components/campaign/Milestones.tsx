@@ -1,10 +1,11 @@
 import type { Campaign } from '../../types';
 import { usdc } from '../../lib/format';
-import { quorumPercent, yesShare, voteTimeLeft } from '../../lib/campaignView';
+import { proofName, quorumPercent, shortCid, voteTimeLeft, yesShare } from '../../lib/campaignView';
 import { MilestoneTag, proofHref } from './parts';
 
 /** The release timeline: one row per milestone, with proof and vote results where they exist. */
 export function Milestones({ c }: { c: Campaign }) {
+  const count = c.milestones.length;
   return (
     <ol className="mlist" aria-label="Milestones">
       {c.milestones.map((m) => (
@@ -17,9 +18,10 @@ export function Milestones({ c }: { c: Campaign }) {
           <p>{m.description}</p>
           <div className="mmeta">
             <span>{usdc(m.amountUsdc)}</span>
-            {m.proofUri && (
-              <a href={proofHref(m.proofUri)} target="_blank" rel="noopener noreferrer">
-                Proof<span className="sr-only"> for milestone {m.index + 1} (opens in a new tab)</span>
+            {m.proofCid && (
+              <a href={proofHref(m.proofCid)} target="_blank" rel="noopener noreferrer">
+                {proofName(m.index, count)} <span className="mono">{shortCid(m.proofCid)}</span>
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
           </div>

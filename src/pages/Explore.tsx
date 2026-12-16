@@ -59,7 +59,7 @@ export function Explore() {
     <div className="page">
       <p className="kick">Explore</p>
       <h1 className="page-title">Explore campaigns</h1>
-      <p className="page-lede">Money sits in escrow and is released per milestone, only when backers vote yes.</p>
+      <p className="page-lede">Money sits in escrow. The first milestone is paid when the goal is met. Later ones unlock only after backers approve proof.</p>
       <p className="sample-note">Sample campaigns are marked. Nothing here is on chain yet.</p>
 
       <div className="explore-tools">

@@ -150,29 +150,27 @@ export function BasicsStep({ draft, update, errors, attempted }: StepProps) {
   );
 }
 
-/** The goal in whole USDC, and the deadline as a date. */
+const GOAL_HINT = 'Whole USDC. Backers pay in USDC. The first milestone is paid once this goal is met.';
+const DEADLINE_HINT = 'If the goal is not reached by this date, backers can take their money back.';
+const PAYOUT_HINT = 'The wallet milestone money is paid to. It starts as your wallet, and you can change it between payments.';
+
+/** The goal in whole USDC, the deadline as a date, and the wallet that milestone money is paid to. */
 export function GoalStep({ draft, update, errors, attempted }: StepProps) {
   const { min, max } = dateBounds();
   const e = (k: string) => shown(errors, k, attempted);
-  const goalHint = 'Whole USDC. Backers pay in USDC, and the escrow releases it per milestone.';
   return (
     <div className="wiz-fields">
-      <Field id="goal" label="Funding goal (USDC)" error={e('goal')} hint={goalHint}>
+      <Field id="goal" label="Funding goal (USDC)" error={e('goal')} hint={GOAL_HINT}>
         <input
           id="goal"
           inputMode="numeric"
           value={draft.goalUsdc ? String(draft.goalUsdc) : ''}
           onChange={(ev) => update({ goalUsdc: digits(ev.target.value) })}
-          {...fieldAria('goal', e('goal'), goalHint)}
+          {...fieldAria('goal', e('goal'), GOAL_HINT)}
         />
       </Field>
 
-      <Field
-        id="deadline"
-        label="Deadline"
-        error={e('deadline')}
-        hint="If the goal is not reached by this date, backers can take their money back."
-      >
+      <Field id="deadline" label="Deadline" error={e('deadline')} hint={DEADLINE_HINT}>
         <input
           id="deadline"
           type="date"
@@ -180,7 +178,19 @@ export function GoalStep({ draft, update, errors, attempted }: StepProps) {
           max={max}
           value={draft.deadline}
           onChange={(ev) => update({ deadline: ev.target.value })}
-          {...fieldAria('deadline', e('deadline'), 'If the goal is not reached by this date, backers can take their money back.')}
+          {...fieldAria('deadline', e('deadline'), DEADLINE_HINT)}
+        />
+      </Field>
+
+      <Field id="payout" label="Payout address" error={e('payout')} hint={PAYOUT_HINT}>
+        <input
+          id="payout"
+          className="mono"
+          autoComplete="off"
+          spellCheck={false}
+          value={draft.payoutAddress}
+          onChange={(ev) => update({ payoutAddress: ev.target.value.trim() })}
+          {...fieldAria('payout', e('payout'), PAYOUT_HINT)}
         />
       </Field>
     </div>

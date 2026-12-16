@@ -10,7 +10,7 @@ export function MilestoneTag({ status }: { status: MilestoneStatus }) {
   return <span className={`ctag ctag--${status}`}>{MILESTONE_LABEL[status]}</span>;
 }
 
-/** Links a milestone's IPFS proof. The gateway is public; the CIDs in the mock are samples. */
-export function proofHref(uri: string) {
-  return `https://ipfs.io/ipfs/${uri.replace('ipfs://', '')}`;
+/** Links a proof by its IPFS content id (CID). The gateway is public; the CIDs in the mock are made up. */
+export function proofHref(cid: string) {
+  return `https://ipfs.io/ipfs/${cid}`;
 }

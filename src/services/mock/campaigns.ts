@@ -5,14 +5,16 @@ import type { CampaignService } from '../campaigns';
 import type { CampaignStatus, Campaign, ChainEvent, Milestone, MilestoneStatus, Pledge, PledgeStatus } from '../../types';
 import { mockWallet } from './wallet';
 import { randomHex } from '../delay';
+import { fakeCid } from './ipfs';
 
 const DAY = 864e5;
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
 const agoDays = (n: number) => new Date(Date.now() - n * DAY).toISOString();
 
-// Vote weights are only meaningful while a milestone is in vote or already released.
+// The first milestone is paid when the goal is met, with no vote. Every later one is unlocked by a vote,
+// so only those carry vote weights and a proof. A proof describes the milestone before it.
 function ms(index: number, title: string, description: string, amountUsdc: number, status: MilestoneStatus): Milestone {
-  const voted = status !== 'locked';
+  const voted = index > 0 && status !== 'locked';
   return {
     index,
     title,
@@ -22,13 +24,14 @@ function ms(index: number, title: string, description: string, amountUsdc: numbe
     yesWeight: voted ? Math.round(amountUsdc * 0.8) : 0,
     noWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.1) : 0,
     quorumWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.5) : 0,
-    proofUri: voted ? `ipfs://bafybeisample${index}${amountUsdc}proof` : undefined,
+    proofCid: voted ? fakeCid(`sample-${title}-${amountUsdc}`) : undefined,
     proofNotes: voted ? 'Receipts and photos uploaded by the creator. Sample data.' : undefined,
     voteEndsAt: status === 'in_vote' ? inDays(4) : undefined,
   };
 }
 
-const CAMPAIGNS: Campaign[] = [
+// Sample campaigns. Each one pays out to its creator, so the payout address is filled in below.
+const SAMPLES: Omit<Campaign, 'payoutAddress'>[] = [
   {
     id: 'solar-yaba',
     title: 'Solar kits for Yaba market stalls',
@@ -170,9 +173,9 @@ const CAMPAIGNS: Campaign[] = [
     deadline: inDays(5),
     status: 'raising',
     milestones: [
-      ms(0, 'Room and shelving', 'Repair the room and build the shelves.', 1500, 'locked'),
-      ms(1, 'Books and catalogue', 'Sort and catalogue the donated books.', 1000, 'locked'),
-      ms(2, 'Librarian, first six months', 'Stipend for a part-time librarian.', 1000, 'locked'),
+      ms(0, 'Room and shelving', 'Repair the room and build the shelves.', 1000, 'locked'),
+      ms(1, 'Books and catalogue', 'Sort and catalogue the donated books.', 1250, 'locked'),
+      ms(2, 'Librarian, first six months', 'Stipend for a part-time librarian.', 1250, 'locked'),
     ],
     backerCount: 14,
     isSample: true,
@@ -224,6 +227,8 @@ const CAMPAIGNS: Campaign[] = [
   },
 ];
 
+const CAMPAIGNS: Campaign[] = SAMPLES.map((c) => ({ ...c, payoutAddress: c.creator.address }));
+
 const clone = (c: Campaign): Campaign => ({ ...c, milestones: c.milestones.map((m) => ({ ...m })) });
 
 const BACKERS = [
@@ -257,7 +262,8 @@ function eventsFor(c: Campaign): ChainEvent[] {
   });
   for (const m of c.milestones) {
     if (m.status === 'locked') continue;
-    raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index });
+    // The first milestone is paid when the goal is met, so it has no release request.
+    if (m.index > 0) raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index });
     if (m.status === 'in_vote') {
       raw.push({ type: 'VoteCast', campaignId: c.id, actor: BACKERS[0], milestoneIndex: m.index, amountUsdc: m.yesWeight });
       raw.push({ type: 'VoteCast', campaignId: c.id, actor: BACKERS[1], milestoneIndex: m.index, amountUsdc: m.noWeight });
@@ -322,8 +328,10 @@ function activityOf(address: string): ChainEvent[] {
   }
   for (const c of ownedBy(address)) {
     for (const m of c.milestones) {
-      if (m.status !== 'locked') {
-        raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: address, milestoneIndex: m.index });
+      if (m.status === 'locked') continue;
+      if (m.index > 0) raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: address, milestoneIndex: m.index });
+      if (m.status === 'released') {
+        raw.push({ type: 'FundsReleased', campaignId: c.id, actor: address, milestoneIndex: m.index, amountUsdc: m.amountUsdc });
       }
     }
   }
@@ -380,6 +388,7 @@ export const mockCampaigns: CampaignService = {
       story: draft.story,
       coverUrl: draft.coverDataUrl,
       creator: { address: session?.address ?? `0x${randomHex(20)}` },
+      payoutAddress: draft.payoutAddress,
       goalUsdc: draft.goalUsdc,
       raisedUsdc: 0,
       deadline,

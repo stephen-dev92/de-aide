@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import type { Campaign, Milestone } from '../../types';
 import { useTx } from '../../hooks/useTx';
 import { emitFlow } from '../../scene/flow';
+import { ipfs } from '../../services';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/States';
 import { Field, fieldAria } from '../create/Field';
 import { CampaignStatusTag, MilestoneTag } from '../campaign/parts';
 import { percentFunded, daysLeft, STATUS_LABEL } from '../../lib/campaign';
-import { quorumPercent, voteTimeLeft, yesShare } from '../../lib/campaignView';
+import { quorumPercent, unlockText, voteTimeLeft, yesShare } from '../../lib/campaignView';
+import { isWalletAddress } from '../../lib/address';
 import { usdc } from '../../lib/format';
 
 /** Requested milestones, keyed by campaign id, so the list can show them before a refresh. */
@@ -67,10 +69,12 @@ function CampaignManage({ c, requested, onRequested }: { c: Campaign; requested:
         ))}
       </ol>
 
-      {canRequest && <ReleaseForm c={c} requested={requested} onRequested={onRequested} />}
-      {!canRequest && (
+      {canRequest ? (
+        <ReleaseForm c={c} requested={requested} onRequested={onRequested} />
+      ) : (
         <p className="dmeta">{STATUS_LABEL[c.status]}. Releases are not requested in this state.</p>
       )}
+      <PayoutForm c={c} />
     </article>
   );
 }
@@ -98,55 +102,78 @@ function MilestoneRow({ m, requested }: { m: Milestone; requested: boolean }) {
   );
 }
 
-const PROOF_LINK = /^(https:\/\/|ipfs:\/\/)\S+$/;
+/** What a proof upload accepts: receipts and photos, or a written report. */
+const PROOF_TYPES = 'image/*,application/pdf';
+const PROOF_HINT = 'A sample upload. Nothing is sent to IPFS in this preview.';
 
-/** Asks for the next release. The request is a transaction; backers then vote on the milestone. */
+/**
+ * Asks for the next release. Milestones unlock in order, so the request is always for the first locked
+ * one, and only while no vote is open. The proof (or the completion report, for the last milestone) is
+ * uploaded first, and the request carries its content id (CID). Backers then vote on it.
+ */
 function ReleaseForm({ c, requested, onRequested }: { c: Campaign; requested: number[]; onRequested: Props['onRequested'] }) {
   const run = useTx();
-  const candidates = c.milestones.filter((m) => m.status === 'locked' && !requested.includes(m.index));
-  const [pick, setPick] = useState<number | null>(null);
-  const [proof, setProof] = useState('');
+  const open = c.milestones.find((m) => m.status === 'in_vote');
+  const next = c.milestones.find((m) => m.status === 'locked');
+  const count = c.milestones.length;
+  const id = `rel-${c.id}`;
+
+  const [fileName, setFileName] = useState('');
+  const [cid, setCid] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [notes, setNotes] = useState('');
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState('');
 
-  if (candidates.length === 0) {
+  if (open) {
     return (
-      <>
-        <p className="dmeta">Every locked milestone already has a request open.</p>
-        {done && <p className="dmeta" role="status">{done}</p>}
-      </>
+      <p className="dmeta" role="status">
+        Milestone {open.index + 1} is being voted on. The next release can be requested once that vote is over.
+      </p>
+    );
+  }
+  if (!next) return <p className="dmeta">Every milestone is released.</p>;
+  if (requested.includes(next.index)) {
+    return (
+      <p className="dmeta" role="status">
+        Release requested for milestone {next.index + 1}. Backers will vote on it.
+      </p>
     );
   }
 
-  const index = candidates.some((m) => m.index === pick) ? pick! : candidates[0].index;
-  const id = `rel-${c.id}`;
-  const trimmed = proof.trim();
-  const proofError = !trimmed
-    ? 'Add a link to the proof, such as an IPFS link.'
-    : !PROOF_LINK.test(trimmed)
-      ? 'Use an https:// or ipfs:// link.'
-      : '';
+  const proofLabel = next.index === count - 1 ? 'Completion report' : `Proof of how milestone ${next.index} was spent`;
+  const cidError = cid ? '' : 'Upload the proof first.';
   const notesError = notes.length > 500 ? 'Keep the notes under 500 characters.' : '';
   const show = (msg: string) => (attempted ? msg : '');
+
+  const upload = async (picked: File | undefined) => {
+    setUploadError('');
+    setCid('');
+    setFileName('');
+    if (!picked) return;
+    setUploading(true);
+    try {
+      setCid(await ipfs.upload(picked));
+      setFileName(picked.name);
+    } catch {
+      setUploadError('The file did not upload. Try again.');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setAttempted(true);
-    setDone('');
-    if (proofError || notesError) return;
+    if (cidError || notesError || uploading) return;
     setBusy(true);
     setError('');
     try {
-      await run(`Request release of milestone ${index + 1}`);
-      onRequested(c.id, index);
+      await run(`Request release of milestone ${next.index + 1}`);
+      onRequested(c.id, next.index);
       emitFlow('ring'); // a pulse through the vault
-      setDone(`Release requested for milestone ${index + 1}. Backers will vote on it.`);
-      setProof('');
-      setNotes('');
-      setAttempted(false);
     } catch {
       setError('The request did not go through. The notification has the details.');
     } finally {
@@ -156,29 +183,30 @@ function ReleaseForm({ c, requested, onRequested }: { c: Campaign; requested: nu
 
   return (
     <form className="rform" onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>Request a release</h3>
+      <h3 id={`${id}-title`}>Request release of milestone {next.index + 1}</h3>
+      <p className="dmeta">
+        {next.title}, {usdc(next.amountUsdc)}. {unlockText(next.index, count)}
+      </p>
 
-      <Field id={`${id}-milestone`} label="Milestone">
-        <select id={`${id}-milestone`} value={index} onChange={(e) => setPick(Number(e.target.value))}>
-          {candidates.map((m) => (
-            <option key={m.index} value={m.index}>
-              {m.index + 1}. {m.title} ({usdc(m.amountUsdc)})
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      <Field id={`${id}-proof`} label="Proof link" error={show(proofError)} hint="The receipts, photos or report, on IPFS or at an https address.">
+      <Field id={`${id}-proof`} label={proofLabel} error={uploadError || show(cidError)} hint={PROOF_HINT}>
         <input
           id={`${id}-proof`}
-          type="url"
-          inputMode="url"
-          autoComplete="off"
-          value={proof}
-          onChange={(e) => setProof(e.target.value)}
-          {...fieldAria(`${id}-proof`, show(proofError), 'The receipts, photos or report, on IPFS or at an https address.')}
+          type="file"
+          accept={PROOF_TYPES}
+          disabled={uploading || busy}
+          onChange={(e) => {
+            void upload(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+          {...fieldAria(`${id}-proof`, uploadError || show(cidError), PROOF_HINT)}
         />
       </Field>
+      {uploading && <p className="dmeta" role="status">Uploading…</p>}
+      {cid && (
+        <p className="dmeta" role="status">
+          Stored as <span className="mono">{cid}</span>, from {fileName}.
+        </p>
+      )}
 
       <Field id={`${id}-notes`} label="Notes for backers (optional)" error={show(notesError)} hint={`${notes.length}/500`}>
         <textarea
@@ -190,9 +218,82 @@ function ReleaseForm({ c, requested, onRequested }: { c: Campaign; requested: nu
         />
       </Field>
 
-      <Button type="submit" variant="primary" disabled={busy}>
+      <Button type="submit" variant="primary" disabled={busy || uploading}>
         {busy ? 'Requesting…' : 'Request release'}
       </Button>
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </form>
+  );
+}
+
+/** Where milestone money is paid. Changing it is allowed only between payments, never while a vote is open. */
+function PayoutForm({ c }: { c: Campaign }) {
+  const run = useTx();
+  const [current, setCurrent] = useState(c.payoutAddress);
+  const [typed, setTyped] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
+  const [error, setError] = useState('');
+  const id = `payout-${c.id}`;
+  const paying = c.milestones.some((m) => m.status === 'in_vote');
+  const next = typed.trim();
+  const addressError = !next
+    ? 'Enter the new address.'
+    : !isWalletAddress(next)
+      ? 'Use a wallet address: 0x followed by 40 letters or numbers.'
+      : next.toLowerCase() === current.toLowerCase()
+        ? 'That is already the payout address.'
+        : '';
+  const hint = 'Changing it is allowed only between payments.';
+  const show = (msg: string) => (attempted ? msg : '');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setAttempted(true);
+    setDone('');
+    if (addressError || paying) return;
+    setBusy(true);
+    setError('');
+    try {
+      await run('Change payout address');
+      setCurrent(next);
+      setTyped('');
+      setAttempted(false);
+      setDone('Payout address changed. The next milestone payment goes there.');
+    } catch {
+      setError('The change did not go through. The notification has the details.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="rform" onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
+      <h3 id={`${id}-title`}>Payout address</h3>
+      <p className="dmeta">
+        Milestone money is paid to <span className="mono">{current}</span>.
+      </p>
+      {paying ? (
+        <p className="dmeta">A milestone is being voted on, so the address cannot change right now.</p>
+      ) : (
+        <>
+          <Field id={`${id}-address`} label="New payout address" error={show(addressError)} hint={hint}>
+            <input
+              id={`${id}-address`}
+              className="mono"
+              autoComplete="off"
+              spellCheck={false}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              {...fieldAria(`${id}-address`, show(addressError), hint)}
+            />
+          </Field>
+          <Button type="submit" disabled={busy}>
+            {busy ? 'Changing…' : 'Change payout address'}
+          </Button>
+        </>
+      )}
       {done && <p className="dmeta" role="status">{done}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </form>

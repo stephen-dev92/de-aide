@@ -11,7 +11,7 @@ export function VoteBox() {
   return (
     <div className="vote rv d3" id="votebox">
       <div className="row">
-        <span>Release 10,000 USDC?</span>
+        <span>Unlock milestone 2?</span>
         <span>closes in 2 days</span>
       </div>
       <div className="row"><span>Yes</span><span>64%</span></div>
