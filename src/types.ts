@@ -17,7 +17,11 @@ export interface Milestone {
   description: string;
   amountUsdc: number;
   status: MilestoneStatus;
-  proofUri?: string;      // IPFS link posted by the creator
+  /**
+   * IPFS content id (CID) of the proof that unlocks this milestone: how the milestone before it was
+   * spent. The last milestone holds the completion report instead.
+   */
+  proofCid?: string;
   proofNotes?: string;
   voteEndsAt?: string;    // ISO timestamp, set while in vote
   yesWeight: number;      // backer weight voting yes (in USDC-weighted units)
@@ -29,10 +33,16 @@ export interface Campaign {
   id: string;
   title: string;
   category: Category;
+  /** Creator's own name for the "other" category. Off-chain metadata: the contract stores only the enum. */
+  otherCategory?: string;
   city: string;
   summary: string;
   story: string;
+  /** Cover image as a data URL. Off-chain metadata, like the rest of the page copy. */
+  coverUrl?: string;
   creator: Creator;
+  /** Where milestone money is paid. Set when the campaign is created; changed only between payments. */
+  payoutAddress: string;
   goalUsdc: number;
   raisedUsdc: number;
   deadline: string;       // ISO timestamp
@@ -54,11 +64,18 @@ export interface Pledge {
 }
 
 export type ChainEventType =
+  | 'CampaignCreated'
   | 'Contributed'
   | 'VoteCast'
   | 'ReleaseRequested'
-  | 'FundsReleased'
-  | 'RefundClaimed';
+  | 'MilestoneReleased'
+  | 'FundsWithdrawn'
+  | 'RefundsOpened'
+  | 'RefundClaimed'
+  | 'PayoutAddressChanged';
+
+/** Why refunds opened: the goal was missed at the deadline, a vote failed, or 30 days passed with no activity. */
+export type RefundReason = 'goal_missed' | 'vote_failed' | 'inactive';
 
 export interface ChainEvent {
   id: string;
@@ -69,6 +86,10 @@ export interface ChainEvent {
   actor: string;
   amountUsdc?: number;
   milestoneIndex?: number;
+  /** For VoteCast: true for a yes vote. */
+  voteYes?: boolean;
+  /** For RefundsOpened: why refunds opened. */
+  refundReason?: RefundReason;
   timestamp: string;
 }
 
@@ -87,11 +108,13 @@ export interface DraftMilestone {
 export interface CampaignDraft {
   title: string;
   category: Category | '';
+  otherCategory: string;
   city: string;
   summary: string;
   story: string;
   coverDataUrl?: string;
   goalUsdc: number;
   deadline: string;       // YYYY-MM-DD
+  payoutAddress: string;
   milestones: DraftMilestone[];
 }

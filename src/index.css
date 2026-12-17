@@ -24,11 +24,13 @@ em{font-family:'Instrument Serif',serif;font-weight:400}
 #load small{color:var(--dim);font-size:13px}
 
 /* nav + buttons */
-nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px clamp(16px,4vw,48px);transition:background .4s,backdrop-filter .4s}
-nav.solid{background:#09090ACC;backdrop-filter:blur(14px)}
+/* Scoped to #nav: the wizard's step list is also a <nav>, and must not be pinned to the top. */
+#nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px clamp(16px,4vw,48px);border:1px solid transparent;border-radius:var(--radius);transition:background .4s,backdrop-filter .4s,border-color .4s,top .4s var(--ease),left .4s var(--ease),right .4s var(--ease),padding .4s var(--ease)}
+/* Once the page scrolls, the nav becomes a floating glass bar that content passes beneath. */
+#nav.solid{top:12px;left:12px;right:12px;padding:12px clamp(14px,3.6vw,40px);background:var(--glass);backdrop-filter:blur(16px) saturate(1.3);border-color:var(--line)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.03em;text-decoration:none}
-nav .links{display:flex;gap:28px;font-size:15px;color:var(--dim)}
-nav .links a{text-decoration:none}nav .links a:hover{color:var(--ink)}
+#nav .links{display:flex;gap:28px;font-size:15px;color:var(--dim)}
+#nav .links a{text-decoration:none}#nav .links a:hover{color:var(--ink)}
 .btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;font:600 15px 'Inter Tight',sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--line);background:#FFFFFF0A;color:var(--ink);transition:transform .3s,background .3s,border-color .3s}
 .btn:hover{transform:translateY(-2px);border-color:#FFFFFF55}
 .btn.or{background:var(--or);border-color:var(--or);color:#120800}
@@ -61,12 +63,12 @@ h2 em{letter-spacing:-.01em}
 .stat div{border-top:1px solid var(--line);padding-top:12px;min-width:120px}
 .stat b{display:block;font-size:34px;letter-spacing:-.03em;font-weight:800}
 .stat span{color:var(--dim);font-size:14px}
-.tranche{margin-top:28px;display:grid;gap:10px}
-.tranche div{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#09090A8C;backdrop-filter:blur(8px)}
-.tranche span{color:var(--dim);font-size:14px}
-.tranche b{font-weight:600}
-.tranche .on{border-color:#FF6A1A88;background:#FF6A1A14}
-.tranche .on span{color:var(--or2)}
+.milestone-sample{margin-top:28px;display:grid;gap:10px}
+.milestone-sample div{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#09090A8C;backdrop-filter:blur(8px)}
+.milestone-sample span{color:var(--dim);font-size:14px}
+.milestone-sample b{font-weight:600}
+.milestone-sample .on{border-color:#FF6A1A88;background:#FF6A1A14}
+.milestone-sample .on span{color:var(--or2)}
 .vote{margin-top:28px;padding:18px;border:1px solid var(--line);border-radius:18px;background:#09090A99;backdrop-filter:blur(10px)}
 .vote .row{display:flex;justify-content:space-between;font-size:14px;color:#D9D3CB;margin-top:10px}
 .vote .track{height:6px;border-radius:9px;background:#FFFFFF14;margin-top:6px;overflow:hidden}

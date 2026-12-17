@@ -17,7 +17,8 @@ export function Home() {
         <p className="kick rv">The vault</p>
         <h2 className="rv d1">Your pledge goes into a vault, <em>not a wallet.</em></h2>
         <p className="rv d2">
-          Every contribution lands in the campaign's smart contract. The creator can see it. Nobody can spend it yet.
+          Every contribution lands in the campaign's smart contract. The creator can see it. Money leaves the vault
+          only when a milestone's rule is met.
         </p>
         <div className="stat rv d3">
           <div><b>0%</b><span>platform custody</span></div>
@@ -27,12 +28,13 @@ export function Home() {
 
       <Chapter dataI={2}>
         <p className="kick rv">Milestones</p>
-        <h2 className="rv d1">Split into tranches <em>before</em> a cent moves.</h2>
+        <h2 className="rv d1">Split into milestones <em>before</em> a cent moves.</h2>
         <p className="rv d2">
-          Creators break the goal into milestones up front. Each slab of the vault is one tranche, locked on its own.
+          Creators break the goal into milestones up front. Each slab of the vault is one milestone. The first is paid
+          when the goal is met. Each later one stays locked until backers approve proof of the one before.
         </p>
-        <div className="tranche rv d3">
-          <div><b>Buy panels and batteries</b><span>7,500 USDC</span></div>
+        <div className="milestone-sample rv d3">
+          <div><b>Buy panels and batteries</b><span>7,500 USDC · paid at goal</span></div>
           <div className="on"><b>Install the first 20 kits</b><span>10,000 USDC</span></div>
           <div><b>Last 20 kits and report</b><span>7,500 USDC</span></div>
         </div>
@@ -40,16 +42,19 @@ export function Home() {
 
       <Chapter dataI={3} right id="vote">
         <p className="kick rv">The vote</p>
-        <h2 className="rv d1">Backers decide <em>when</em> it opens.</h2>
-        <p className="rv d2">The creator posts proof. Backers vote, weighted by what they gave. Sample campaign shown.</p>
+        <h2 className="rv d1">Backers decide <em>when</em> the next milestone opens.</h2>
+        <p className="rv d2">
+          The creator posts proof of how the milestone before was spent. Backers vote on it, weighted by what they gave, and no one backer counts for more than 20%.
+          Sample campaign shown.
+        </p>
         <VoteBox />
       </Chapter>
 
       <Chapter dataI={4}>
         <p className="kick rv">Release or refund</p>
-        <h2 className="rv d1">Yes releases a tranche. <em>No sends it home.</em></h2>
+        <h2 className="rv d1">Yes unlocks the next milestone. <em>No sends the rest home.</em></h2>
         <p className="rv d2">
-          A passed vote unlocks one slab and pays the creator. A failed vote, or 30 days of silence, opens refunds
+          A passed vote unlocks one milestone and pays the creator. A failed vote, or 30 days with no release request, opens refunds
           for everything still locked.
         </p>
       </Chapter>

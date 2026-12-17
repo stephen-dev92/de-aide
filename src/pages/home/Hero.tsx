@@ -25,7 +25,7 @@ export function Hero() {
         <p className="kick rv">Decentralized assistance</p>
         <h1 className="rv d1">Funding that <em>waits</em> for proof.</h1>
         <p className="rv d2">
-          Backers' money goes into a vault on Ethereum and stays there until the creator proves the work is done.
+          Backers' money goes into a vault on Ethereum. Each milestone after the first waits until backers approve proof of the one before.
           No middleman. Not even us.
         </p>
         <div className="cta rv d3">

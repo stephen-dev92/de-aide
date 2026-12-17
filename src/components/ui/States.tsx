@@ -8,7 +8,8 @@ export function Skeleton({ height = 16, width = '100%' }: { height?: number; wid
 
 export function SkeletonCard() {
   return (
-    <div className="skel-card" role="status" aria-label="Loading">
+    // The page's list carries the loading announcement; the placeholder itself stays silent.
+    <div className="skel-card" aria-hidden="true">
       <Skeleton height={120} />
       <Skeleton height={20} width="70%" />
       <Skeleton height={14} width="40%" />

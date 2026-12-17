@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { K, KEYS, sample, getProg, type Key } from './progress';
 import { isSmall, prefersReduce, pointer } from './env';
 import { MAX_SLABS, SLAB_GAP, poseStore, slabLook } from './poses';
+import { carvedCoin } from './coinFace';
 
 const VP = 260;   // vote particles rising into the middle slab
 const DUST = 700; // background dust
@@ -53,6 +54,7 @@ function buildAssets(N: number) {
   const coinMat = new THREE.MeshStandardMaterial({
     color: '#ff7a2e', metalness: 1, roughness: 0.28, emissive: '#ff5a10', emissiveIntensity: 0.25,
   });
+  const coinMats = carvedCoin(coinMat); // rim, head and tail
   const cd = Array.from({ length: N }, () => ({
     a: Math.random() * 6.28,
     r: 3.5 + Math.random() * 4.5,
@@ -87,7 +89,7 @@ function buildAssets(N: number) {
 
   return {
     slabGeo, slabMat, bandGeo, bandMats, slotGeo, slotMat, shadowGeo, shadowMat,
-    ringGeos, ringMats, coinGeo, coinMat, cd, vseed, vpos, vGeo, vMat, dustGeo, dustMat,
+    ringGeos, ringMats, coinGeo, coinMats, cd, vseed, vpos, vGeo, vMat, dustGeo, dustMat,
   };
 }
 
@@ -103,7 +105,7 @@ const initLive = (): Live => ({
   vis: [1, 1, 1, 0, 0], ys: [0, 0, 0, 0, 0],
 });
 
-// The vault: slabs (one per milestone or tranche), coins, vote particles, rings and dust.
+// The vault: slabs (one per milestone), coins, vote particles, rings and dust.
 // It runs in two modes. "scroll" is the Home story driven by progress.ts. "fixed" takes its
 // target from the pose in poses.ts, set by the current page.
 export function Vault({ onMount, onFirstFrame }: Props) {
@@ -378,7 +380,7 @@ export function Vault({ onMount, onFirstFrame }: Props) {
         <mesh ref={shadow} geometry={assets.shadowGeo} material={assets.shadowMat} position={[0, -1.9, 0]} rotation={[-Math.PI / 2, 0, 0]} />
       </group>
 
-      <instancedMesh ref={coins} args={[assets.coinGeo, assets.coinMat, N]} />
+      <instancedMesh ref={coins} args={[assets.coinGeo, assets.coinMats, N]} />
       <points ref={votes} geometry={assets.vGeo} material={assets.vMat} frustumCulled={false} />
       <points ref={dust} geometry={assets.dustGeo} material={assets.dustMat} />
     </>

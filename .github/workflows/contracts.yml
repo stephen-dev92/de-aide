@@ -1,0 +1,56 @@
+# Checks the Solidity contracts in contracts/. Runs on every push and pull request.
+# The frontend has its own check: npm run build.
+name: Contracts
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  foundry:
+    name: Build and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1.9.2
+        with:
+          version: v1.10.1
+      - name: Build
+        run: forge build
+      - name: Test
+        run: forge test
+
+  slither:
+    name: Slither
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1.9.2
+        with:
+          version: v1.10.1
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Slither
+        run: pip install "slither-analyzer==0.11.6" "cbor2<6"
+      # Fails on high-impact findings only. Library, test and script code is skipped.
+      - name: Run Slither
+        run: slither . --filter-paths "lib/|test/|script/" --fail-high
