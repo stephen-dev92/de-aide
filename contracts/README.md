@@ -6,7 +6,7 @@ These contracts hold backers' USDC. Each campaign gets its own `CampaignEscrow`,
 
 - `src/CampaignEscrow.sol`: one campaign. Handles pledges, milestone votes, refunds, withdrawals and the payout address.
 - `src/EscrowFactory.sol`: creates campaigns and keeps the list of them.
-- `test/`: unit tests for each rule, fuzz tests, a reentrancy test and an invariant test. `VoteDeadline.t.sol` covers votes that nobody closed. `Payout.t.sol` covers withdrawals and payout addresses that reject USDC.
+- `test/`: unit tests for each rule, fuzz tests, a reentrancy test and an invariant test. `VoteDeadline.t.sol` covers votes that nobody closed. `RefundTiming.t.sol` covers refund claims that open refunds. `Payout.t.sol` covers withdrawals and payout addresses that reject USDC.
 - `script/Deploy.s.sol`: deploys the factory to a real network. It reads `USDC_ADDRESS`.
 - `script/DeployLocal.s.sol`: deploys the factory with a test USDC, for local runs.
 
@@ -16,6 +16,7 @@ These contracts hold backers' USDC. Each campaign gets its own `CampaignEscrow`,
 - The creator calls `withdraw()` to send released money to the payout address. Each release is paid once.
 - Refunds go to the wallet that pledged. Each backer gets a share of the money still locked.
 - Anyone can close a vote after its window ends. `claimRefund`, `withdraw`, `requestRelease`, `openRefunds` and `setPayoutAddress` close an expired vote first.
+- A refund claim also opens refunds that are due: the goal was missed at the deadline, or 30 days passed with no release or request. So a backer gets their money back in one call.
 
 ## Setup
 
@@ -75,3 +76,7 @@ Deploying spends test ETH on Sepolia, so it waits for an explicit go-ahead.
    ```bash
    forge script script/Deploy.s.sol --rpc-url sepolia --account deployer --broadcast
    ```
+
+## Known limitations
+
+- A backer whose wallet cannot receive USDC cannot claim their refund. Their share stays in the contract. Nobody can move it, not even the creator. Accepted for v1.

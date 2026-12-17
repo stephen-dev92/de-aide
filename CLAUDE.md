@@ -12,7 +12,7 @@ De-Aide is a crowdfunding dapp: backers' money sits in a smart-contract escrow. 
 - A vote passes when it reaches quorum and a majority votes yes. Proofs and the completion report use the same rule. A vote that closes without passing has failed.
 - A failed vote opens refunds for everything still locked.
 - If 30 days pass without the creator requesting the next release, refunds open for everything still locked. The 30 days count from the last release or request.
-- An expired vote never locks money. Anyone can close a vote once its window has ended. `claimRefund`, `withdraw`, `requestRelease`, `openRefunds` and `setPayoutAddress` close an expired vote first, so the call that needs the result finishes in one step.
+- An expired vote never locks money. Anyone can close a vote once its window has ended. `claimRefund`, `withdraw`, `requestRelease`, `openRefunds` and `setPayoutAddress` close an expired vote first, so the call that needs the result finishes in one step. A refund claim also opens refunds that are due: the goal was missed at the deadline, or 30 days passed with no release or request.
 - Payouts are pulled. Reaching the goal or passing a vote only marks a milestone as released. The creator calls `withdraw()` to send released money to the payout address. A payout address that rejects USDC cannot block a pledge, a vote or a refund.
 - Vote weight comes from each backer's contribution to the whole campaign. In any single milestone vote, one backer counts for at most 20% of the vote, however much they gave.
 - Refunds go back to the wallet the money came from. Backers are told this before they pay, so they keep access to that wallet.

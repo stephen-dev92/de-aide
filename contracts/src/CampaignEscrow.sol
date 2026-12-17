@@ -276,9 +276,11 @@ contract CampaignEscrow is ReentrancyGuard {
     }
 
     /// @notice Take back your share of the money still locked. Paid to the wallet that pledged.
-    ///         An expired failed vote is closed first, so a refund never waits on another call.
+    ///         The claim first closes anything that is due: an expired vote, a missed goal after the
+    ///         deadline, or 30 idle days. So a backer never waits for another call.
     function claimRefund() external nonReentrant {
         _settleExpiredVote();
+        _openRefundsIfDue();
         if (status != Status.Refunding) revert WrongStatus(status);
         if (pledged[msg.sender] == 0) revert NothingToRefund();
         if (refunded[msg.sender]) revert AlreadyRefunded();
@@ -364,6 +366,17 @@ contract CampaignEscrow is ReentrancyGuard {
         if (status != Status.InVote) return;
         if (block.timestamp < _milestones[nextMilestone].voteEndsAt) return;
         _finalize(nextMilestone);
+    }
+
+    /// @dev Opens refunds that are due but not yet open: the goal was missed at the deadline, or 30
+    ///      days passed with no release or request. openRefunds does the same and refuses otherwise.
+    ///      A claim does it too, so a backer never waits for someone else to call.
+    function _openRefundsIfDue() private {
+        if (status == Status.Raising && block.timestamp >= deadline) {
+            _openRefunds(RefundReason.GoalMissed);
+        } else if (status == Status.Active && block.timestamp >= uint256(lastActivity) + INACTIVITY_WINDOW) {
+            _openRefunds(RefundReason.Inactive);
+        }
     }
 
     /// @dev Tallies the vote on milestone `i`. A pass releases the milestone; a fail opens refunds.
