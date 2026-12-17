@@ -47,5 +47,5 @@ De-Aide is a crowdfunding dapp: backers' money sits in a smart-contract escrow. 
 
 ## Out of scope for now
 - Real wallets, WalletConnect projects and SIWE verification (the mock only builds the message).
-- When real wallets are connected with wagmi and RainbowKit, `@tanstack/react-query` must be re-added to package.json. Both list it as a required peer dependency. It was removed in the same cleanup as wagmi, RainbowKit and viem, because nothing in `src/` imported it.
+- When real wallets are connected, re-add these four packages to package.json: `wagmi`, `viem`, `@rainbow-me/rainbowkit` and `@tanstack/react-query`. `wagmi` needs `viem` and `@tanstack/react-query` as peer dependencies, and `@rainbow-me/rainbowkit` needs all three others. They were removed while the wallet is still a mock, because nothing in `src/` imported them.
 - Deploying the contracts to Sepolia. It needs a separate go-ahead.
