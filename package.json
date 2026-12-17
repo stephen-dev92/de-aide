@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@rainbow-me/rainbowkit": "^2.2.11",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "@react-three/postprocessing": "^2.19.1",
@@ -17,9 +16,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.7",
-    "three": "^0.170.0",
-    "viem": "^2.58.13",
-    "wagmi": "^2.19.5"
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
