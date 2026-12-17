@@ -6,6 +6,7 @@ import type { CampaignStatus, Campaign, ChainEvent, Milestone, MilestoneStatus, 
 import { mockWallet } from './wallet';
 import { randomHex } from '../delay';
 import { fakeCid } from './ipfs';
+import { pledgeWeight, topSharePercent } from '../../lib/voteConcentration';
 
 const DAY = 864e5;
 const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
@@ -238,6 +239,62 @@ const BACKERS = [
   '0x0f8B4d2A6c9E1b7F3a5D0e8C2b6A9d4F1c7E3a62',
 ];
 
+/** One wallet's vote on a milestone, as the escrow records it. The weight is the pledge, capped at 20% of the goal. */
+interface Ballot {
+  wallet: string;
+  pledgeUsdc: number;
+  yes: boolean;
+}
+
+// Wallets that vote in the sample votes. A wallet can back more than one campaign.
+const VOTERS = [
+  '0x7b3E9c1a5D0f2B8e4C6a9D1f3E7b0A2c5D8e4F61',
+  '0xC4a0f8D2e6B1c9A3d7F5e0B8a2C6d4E1f9A7b305',
+  '0x2dF6a9E0c3B7d1F4a8C5e2B9f6D0a3C7e1B4d582',
+  '0x95eA1c4B7d0F3a8E6c2B9d5F1a7C0e4D8b3A6f19',
+  '0xe8B2d5F9a1C6e0B4d7A3f8C2b5E9d1A6c0F7e347',
+  '0x41cF0b7E3a9D2c6F8e1B5d0A4c7E9f3B2a6D8c10',
+  '0xA6d3E8b1F0c5a9D7e2B4f6C1d8A0e3B9c7F5a224',
+  '0x18fB5e2D9c0A7b4F3e6C1d8B2a5E9f0D4c7A3b6e',
+  '0xd0C7a4F1e8B3c6D9a2E5f0B7c1A4d8E3b6F9a02c',
+  '0x6aE4b9C2d7F0a1E5c8B3f6D9e2A7b0C4d1F8e35a',
+  '0xF3b1D8a6E0c4B9f2D7a5C1e8B3d6F0a9E4c2b71d',
+];
+
+// Ballots for the two votes that are open. Each side's total matches the milestone's yesWeight and
+// noWeight, so the tally bars and the concentration figure describe the same votes.
+const BALLOTS: Record<string, Record<number, Ballot[]>> = {
+  'vaccine-fridge-ibadan': {
+    1: [
+      { wallet: VOTERS[0], pledgeUsdc: 1000, yes: true }, // pledged 1,000, counted at the 800 cap
+      { wallet: VOTERS[1], pledgeUsdc: 200, yes: true },
+      { wallet: VOTERS[2], pledgeUsdc: 120, yes: true },
+      { wallet: VOTERS[3], pledgeUsdc: 80, yes: true },
+      { wallet: VOTERS[4], pledgeUsdc: 100, yes: false },
+      { wallet: VOTERS[5], pledgeUsdc: 50, yes: false },
+    ],
+  },
+  'feeder-road-ogbomoso': {
+    1: [
+      { wallet: VOTERS[0], pledgeUsdc: 1200, yes: true },
+      { wallet: VOTERS[1], pledgeUsdc: 900, yes: true },
+      { wallet: VOTERS[2], pledgeUsdc: 500, yes: true },
+      { wallet: VOTERS[3], pledgeUsdc: 400, yes: true },
+      { wallet: VOTERS[4], pledgeUsdc: 300, yes: true },
+      { wallet: VOTERS[5], pledgeUsdc: 300, yes: true },
+      { wallet: VOTERS[6], pledgeUsdc: 200, yes: true },
+      { wallet: VOTERS[7], pledgeUsdc: 200, yes: true },
+      { wallet: VOTERS[8], pledgeUsdc: 250, yes: false },
+      { wallet: VOTERS[9], pledgeUsdc: 150, yes: false },
+      { wallet: VOTERS[10], pledgeUsdc: 100, yes: false },
+    ],
+  },
+};
+
+/** The ballots on one milestone's vote. Empty when nobody has voted on it. */
+const ballotsFor = (campaignId: string, milestoneIndex: number): Ballot[] =>
+  BALLOTS[campaignId]?.[milestoneIndex] ?? [];
+
 /** Deterministic fake transaction hash, so the same campaign always shows the same events. */
 function fakeHash(seed: string, n: number): `0x${string}` {
   let x = n + 1;
@@ -265,8 +322,16 @@ function eventsFor(c: Campaign): ChainEvent[] {
     // The first milestone is paid when the goal is met, so it has no release request.
     if (m.index > 0) raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index });
     if (m.status === 'in_vote') {
-      raw.push({ type: 'VoteCast', campaignId: c.id, actor: BACKERS[0], milestoneIndex: m.index, amountUsdc: m.yesWeight });
-      raw.push({ type: 'VoteCast', campaignId: c.id, actor: BACKERS[1], milestoneIndex: m.index, amountUsdc: m.noWeight });
+      for (const b of ballotsFor(c.id, m.index)) {
+        raw.push({
+          type: 'VoteCast',
+          campaignId: c.id,
+          actor: b.wallet,
+          milestoneIndex: m.index,
+          amountUsdc: pledgeWeight(b.pledgeUsdc, c.goalUsdc),
+          voteYes: b.yes,
+        });
+      }
     }
     if (m.status === 'released') {
       raw.push({ type: 'MilestoneReleased', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index, amountUsdc: m.amountUsdc });
@@ -426,6 +491,18 @@ export const mockCampaigns: CampaignService = {
       status: POSITION_STATUS[found.status],
       refundableUsdc: found.status === 'refunding' ? amount : 0,
       voteWeight: amount,
+    };
+  },
+  async voteConcentration(id) {
+    await delay(400, 900);
+    const found = CAMPAIGNS.find((c) => c.id === id);
+    const open = found?.milestones.find((m) => m.status === 'in_vote');
+    if (!found || !open) return null;
+    const ballots = ballotsFor(found.id, open.index);
+    return {
+      milestoneIndex: open.index,
+      voters: ballots.length,
+      top3Percent: topSharePercent(ballots.map((b) => pledgeWeight(b.pledgeUsdc, found.goalUsdc))),
     };
   },
 };

@@ -316,6 +316,11 @@
 .chero-creator { margin: 0; color: var(--dim); font-size: 15px; overflow-wrap: anywhere; }
 .chero-funded { margin: 0; color: var(--ink-2); font-size: 15px; }
 .chero-funded strong { color: var(--ink); font-weight: 700; }
+.chero-vote { margin: 0; color: var(--ink-2); font-size: 15px; }
+.chero-vote strong { color: var(--ink); font-weight: 700; }
+.chero-vote-meta { display: block; margin-top: 2px; color: var(--dim); font-size: 14px; }
+.chero-vote--empty { color: var(--dim); }
+.chero-vote--error { color: var(--danger); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; overflow-wrap: anywhere; }
 
 .fund { display: flex; height: 12px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }

@@ -11,6 +11,7 @@ import { SidePanel } from '../components/campaign/SidePanel';
 import { Milestones } from '../components/campaign/Milestones';
 import { Activity } from '../components/campaign/Activity';
 import { CampaignDock } from '../components/campaign/Dock';
+import type { VoteLineState } from '../components/campaign/VoteConcentrationLine';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States';
 
 type TabId = 'story' | 'milestones' | 'updates' | 'activity';
@@ -35,6 +36,8 @@ export function Campaign() {
   const [load, setLoad] = useState<LoadState>('loading');
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<TabId>('story');
+  const [vote, setVote] = useState<VoteLineState>({ status: 'loading' });
+  const [voteAttempt, setVoteAttempt] = useState(0);
 
   // The vault mirrors the milestones: one slab each, and coins flow only while the campaign is raising.
   const statuses: MilestoneStatus[] = campaign
@@ -60,6 +63,18 @@ export function Campaign() {
     );
     return () => { live = false; };
   }, [id, attempt]);
+
+  // The vote line loads on its own, so a failed vote request does not take the rest of the page down.
+  useEffect(() => {
+    if (load !== 'ready') return;
+    let live = true;
+    setVote({ status: 'loading' });
+    campaigns.voteConcentration(id).then(
+      (concentration) => { if (live) setVote({ status: 'ready', concentration }); },
+      () => { if (live) setVote({ status: 'error' }); },
+    );
+    return () => { live = false; };
+  }, [id, load, voteAttempt]);
 
   // The backer's pledge depends on the connected wallet, so it is loaded on its own.
   useEffect(() => {
@@ -129,7 +144,7 @@ export function Campaign() {
 
       {load === 'ready' && campaign && (
         <>
-          <CampaignHero c={campaign} />
+          <CampaignHero c={campaign} vote={vote} onRetryVote={() => setVoteAttempt((a) => a + 1)} />
           <div className="cbody">
             <aside className="cside" aria-label="Campaign actions" id="campaign-panel" tabIndex={-1}>
               <SidePanel c={campaign} position={position} onContributed={onContributed} />
