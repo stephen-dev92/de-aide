@@ -3,9 +3,16 @@ import { STATUS_LABEL, categoryText, percentFunded } from '../../lib/campaign';
 import { shortAddress, usdc } from '../../lib/format';
 import { Counter } from '../ui/Counter';
 import { CampaignStatusTag } from './parts';
+import { VoteConcentrationLine, type VoteLineState } from './VoteConcentrationLine';
 
-/** Title block, creator, summary, and a funding bar split by milestone status. */
-export function CampaignHero({ c }: { c: Campaign }) {
+interface Props {
+  c: Campaign;
+  vote: VoteLineState;
+  onRetryVote: () => void;
+}
+
+/** Title block, creator, summary, a funding bar split by milestone status, and the open vote's concentration. */
+export function CampaignHero({ c, vote, onRetryVote }: Props) {
   const pct = percentFunded(c);
   const sum = (s: Campaign['milestones'][number]['status']) =>
     c.milestones.filter((m) => m.status === s).reduce((a, m) => a + m.amountUsdc, 0);
@@ -47,6 +54,7 @@ export function CampaignHero({ c }: { c: Campaign }) {
       <p className="chero-funded">
         <strong><Counter value={c.raisedUsdc} suffix=" USDC" /></strong> raised of {usdc(c.goalUsdc)} · {pct}% · {STATUS_LABEL[c.status]}
       </p>
+      <VoteConcentrationLine state={vote} onRetry={onRetryVote} />
     </header>
   );
 }

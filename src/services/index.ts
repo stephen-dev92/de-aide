@@ -13,7 +13,7 @@ export const tx = mockTx;
 export const campaigns: CampaignService = mockCampaigns;
 export const ipfs: IpfsService = mockIpfs;
 
-export type { CampaignService } from './campaigns';
+export type { CampaignService, VoteConcentration } from './campaigns';
 export type { IpfsService } from './ipfs';
 
 export { WALLET_OPTIONS, type WalletKind, type Session } from './wallet';
