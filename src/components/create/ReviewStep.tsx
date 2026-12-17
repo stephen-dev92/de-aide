@@ -42,7 +42,7 @@ export function ReviewStep({ draft, connected, deploying, error, onDeploy }: Pro
           <li>The first milestone is paid when the goal is met. It can be at most {LIMITS.firstMilestonePercent}% of the goal.</li>
           <li>Each milestone after the first unlocks after backers approve proof of how the one before it was spent.</li>
           <li>The last milestone is a final holdback. It unlocks after backers approve a completion report.</li>
-          <li>Votes are weighted by what each backer contributed to the whole campaign. No backer counts for more than {VOTE_CAP_PERCENT}% of a vote.</li>
+          <li>Votes are weighted by what each backer contributed to the whole campaign. No backer counts for more than {VOTE_CAP_PERCENT}% of the goal.</li>
           <li>A vote passes only when it reaches quorum and a majority votes yes. If a vote closes without passing, it fails and opens refunds for everything still locked.</li>
           <li>Refunds go back to the wallet each backer paid from. Backers are told this before they pay.</li>
           <li>If 30 days pass without the creator requesting the next release, refunds open for everything still locked. The 30 days count from the last release or request.</li>

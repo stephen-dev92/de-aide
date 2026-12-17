@@ -1,6 +1,7 @@
 // Labels and small derived values for the campaign page.
 import type { ChainEventType, Milestone, PledgeStatus } from '../types';
 import { usdc } from './format';
+import { VOTE_CAP_BPS, pledgeWeight, weightCap } from './voteRules';
 
 export const EVENT_LABEL: Record<ChainEventType, string> = {
   CampaignCreated: 'Campaign created',
@@ -72,17 +73,18 @@ export function voteTimeLeft(iso: string | undefined) {
   return `${days} days left`;
 }
 
-/** No single backer counts for more than this share of one milestone vote. */
-export const VOTE_CAP_PERCENT = 20;
+/** Largest share of the goal one backer can count in a milestone vote. Same rule as CampaignEscrow.CAP_BPS. */
+export const VOTE_CAP_PERCENT = VOTE_CAP_BPS / 100;
 
 /**
- * A backer's vote weight in words. The weight is what they gave, as a share of the whole campaign
- * (`raisedUsdc`), counted at most VOTE_CAP_PERCENT. The weight is passed in USDC.
+ * A backer's vote weight in words, against the goal. The escrow counts the pledge, capped at
+ * VOTE_CAP_PERCENT of the goal (CampaignEscrow.pledgeWeight). Both amounts are USDC.
  */
-export function voteWeightText(weightUsdc: number, raisedUsdc: number) {
-  const share = raisedUsdc > 0 ? (weightUsdc / raisedUsdc) * 100 : 0;
-  if (share > VOTE_CAP_PERCENT) {
-    return `${VOTE_CAP_PERCENT}%, the most one backer can count (you gave ${usdc(weightUsdc)})`;
+export function voteWeightText(pledgeUsdc: number, goalUsdc: number) {
+  const weight = pledgeWeight(pledgeUsdc, goalUsdc);
+  const capText = `${VOTE_CAP_PERCENT}% of the goal`;
+  if (weight < pledgeUsdc) {
+    return `${usdc(weight)}, the most one backer can count, which is ${capText}. You gave ${usdc(pledgeUsdc)}.`;
   }
-  return `${Math.round(share * 10) / 10}% of the vote (${usdc(weightUsdc)})`;
+  return `${usdc(weight)}, all of your pledge. One backer can count up to ${usdc(weightCap(goalUsdc))}, which is ${capText}.`;
 }

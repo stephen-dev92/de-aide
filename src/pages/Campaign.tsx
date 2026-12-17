@@ -5,6 +5,7 @@ import { campaignPose } from '../scene/poses';
 import { useIsPhone } from '../hooks/useMedia';
 import { useWallet } from '../state/WalletContext';
 import { campaigns } from '../services';
+import { pledgeWeight } from '../lib/voteRules';
 import type { Campaign as CampaignData, ChainEvent, MilestoneStatus, Pledge } from '../types';
 import { CampaignHero } from '../components/campaign/CampaignHero';
 import { SidePanel } from '../components/campaign/SidePanel';
@@ -79,11 +80,15 @@ export function Campaign() {
       raisedUsdc: c.raisedUsdc + amount,
       backerCount: position ? c.backerCount : c.backerCount + 1,
     });
-    setPosition((p) =>
-      p
-        ? { ...p, amountUsdc: p.amountUsdc + amount, voteWeight: p.voteWeight + amount }
-        : { campaignId: id, amountUsdc: amount, status: 'locked', refundableUsdc: 0, voteWeight: amount },
-    );
+    // The vote weight is the pledge capped at 20% of the goal, as the escrow counts it.
+    const goal = campaign?.goalUsdc ?? 0;
+    setPosition((p) => {
+      const amountUsdc = (p?.amountUsdc ?? 0) + amount;
+      const voteWeight = pledgeWeight(amountUsdc, goal);
+      return p
+        ? { ...p, amountUsdc, voteWeight }
+        : { campaignId: id, amountUsdc, status: 'locked', refundableUsdc: 0, voteWeight };
+    });
   };
 
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {

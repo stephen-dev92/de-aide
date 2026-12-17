@@ -44,7 +44,7 @@ export function Home() {
         <p className="kick rv">The vote</p>
         <h2 className="rv d1">Backers decide <em>when</em> the next milestone opens.</h2>
         <p className="rv d2">
-          The creator posts proof of how the milestone before was spent. Backers vote on it, weighted by what they gave, and no one backer counts for more than 20%.
+          The creator posts proof of how the milestone before was spent. Backers vote on it, weighted by what they gave, and no one backer counts for more than 20% of the goal.
           Sample campaign shown.
         </p>
         <VoteBox />

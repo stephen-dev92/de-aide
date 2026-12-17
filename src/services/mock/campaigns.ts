@@ -3,6 +3,7 @@
 import { delay } from '../delay';
 import type { CampaignService } from '../campaigns';
 import type { CampaignStatus, Campaign, ChainEvent, Milestone, MilestoneStatus, Pledge, PledgeStatus } from '../../types';
+import { pledgeWeight, quorumThreshold } from '../../lib/voteRules';
 import { mockWallet } from './wallet';
 import { randomHex } from '../delay';
 import { fakeCid } from './ipfs';
@@ -23,7 +24,7 @@ function ms(index: number, title: string, description: string, amountUsdc: numbe
     status,
     yesWeight: voted ? Math.round(amountUsdc * 0.8) : 0,
     noWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.1) : 0,
-    quorumWeight: status === 'in_vote' ? Math.round(amountUsdc * 0.5) : 0,
+    quorumWeight: 0, // set from the goal in CAMPAIGNS below
     proofCid: voted ? fakeCid(`sample-${title}-${amountUsdc}`) : undefined,
     proofNotes: voted ? 'Receipts and photos uploaded by the creator. Sample data.' : undefined,
     voteEndsAt: status === 'in_vote' ? inDays(4) : undefined,
@@ -227,7 +228,20 @@ const SAMPLES: Omit<Campaign, 'payoutAddress'>[] = [
   },
 ];
 
-const CAMPAIGNS: Campaign[] = SAMPLES.map((c) => ({ ...c, payoutAddress: c.creator.address }));
+// Every milestone carries its campaign's quorum, half the goal, as the contract sets it at creation.
+// A released milestone passed its vote, so its yes weight reaches that quorum.
+const CAMPAIGNS: Campaign[] = SAMPLES.map((c) => {
+  const quorum = quorumThreshold(c.goalUsdc);
+  return {
+    ...c,
+    payoutAddress: c.creator.address,
+    milestones: c.milestones.map((m) => ({
+      ...m,
+      quorumWeight: quorum,
+      yesWeight: m.status === 'released' && m.index > 0 ? Math.max(m.yesWeight, quorum) : m.yesWeight,
+    })),
+  };
+});
 
 const clone = (c: Campaign): Campaign => ({ ...c, milestones: c.milestones.map((m) => ({ ...m })) });
 
@@ -306,7 +320,7 @@ function pledgeOn(c: Campaign): Pledge {
     amountUsdc: PLEDGE_AMOUNT,
     status: POSITION_STATUS[c.status],
     refundableUsdc: c.status === 'refunding' ? PLEDGE_AMOUNT : 0,
-    voteWeight: PLEDGE_AMOUNT,
+    voteWeight: pledgeWeight(PLEDGE_AMOUNT, c.goalUsdc),
   };
 }
 
@@ -401,7 +415,7 @@ export const mockCampaigns: CampaignService = {
         status: 'locked' as const,
         yesWeight: 0,
         noWeight: 0,
-        quorumWeight: 0,
+        quorumWeight: quorumThreshold(draft.goalUsdc),
       })),
       backerCount: 0,
       isSample: false,
@@ -425,7 +439,7 @@ export const mockCampaigns: CampaignService = {
       amountUsdc: amount,
       status: POSITION_STATUS[found.status],
       refundableUsdc: found.status === 'refunding' ? amount : 0,
-      voteWeight: amount,
+      voteWeight: pledgeWeight(amount, found.goalUsdc),
     };
   },
 };

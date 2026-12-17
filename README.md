@@ -13,7 +13,7 @@ De-Aide ("decentralized assistance") is a crowdfunding app. Backers' money sits 
 - **Votes.** A vote passes when it reaches quorum and a majority votes yes. A vote that closes without passing has failed.
 - **Refunds.** A failed vote opens refunds for everything still locked. So do 30 days without a release request, counted from the last release or request, and a goal that is not met by the deadline. A backer's claim opens them when they are due. Refunds go back to the wallet the money came from.
 - **Expired votes.** Anyone can close a vote after its window ends. The first call that needs the result closes it, so an unclosed vote never locks money.
-- **Vote weight.** A backer's weight comes from their share of the whole campaign. In any one milestone vote, a backer counts for at most 20% of the vote.
+- **Vote weight.** A backer's weight is their total pledge to the campaign. In any one milestone vote, a backer counts for at most 20% of the goal.
 - **Payout address.** Each campaign has one, set at creation. It can change at any time except during a vote. A payout address that rejects USDC cannot block pledges or votes.
 - **No recovery phrases.** The app never asks for or shows one.
 

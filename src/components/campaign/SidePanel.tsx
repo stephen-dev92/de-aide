@@ -211,7 +211,7 @@ function VotePanel({ c, position }: { c: Campaign; position: Pledge | null }) {
       </p>
       <p className="cpanel-meta">Quorum {quorum}% · {voteTimeLeft(open.voteEndsAt)}</p>
       <p className="cpanel-meta">
-        Your vote weight: {position ? voteWeightText(position.voteWeight, c.raisedUsdc) : 'none, because you have not backed this campaign'}
+        Your vote weight: {position ? voteWeightText(position.amountUsdc, c.goalUsdc) : 'none, because you have not backed this campaign'}
       </p>
 
       {voted ? (
