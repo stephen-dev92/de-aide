@@ -122,7 +122,7 @@ contract CampaignEscrow is ReentrancyGuard {
     event FundsWithdrawn(address indexed to, uint256 amount);
     event RefundsOpened(RefundReason reason, uint256 pool);
     event RefundClaimed(address indexed backer, uint256 amount);
-    event PayoutAddressChanged(address previous, address next);
+    event PayoutAddressChanged(address indexed previous, address indexed next);
 
     constructor(
         IERC20 usdc_,
@@ -144,7 +144,7 @@ contract CampaignEscrow is ReentrancyGuard {
         if (n < MIN_MILESTONES || n > MAX_MILESTONES) revert InvalidMilestoneCount();
 
         uint256 threshold = goal_ * QUORUM_BPS / BPS;
-        uint256 total;
+        uint256 total = 0;
         for (uint256 i; i < n; ++i) {
             uint256 amount = amounts_[i];
             if (amount < MIN_MILESTONE_AMOUNT || amount > goal_) revert InvalidMilestoneAmount();
