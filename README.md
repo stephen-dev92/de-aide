@@ -4,7 +4,7 @@
 
 De-Aide ("decentralized assistance") is a crowdfunding app. Backers' money sits in a smart-contract escrow on Ethereum, and it leaves only by the rules below.
 
-> **Where it stands:** the frontend runs on mock data. The escrow contracts and the chain connection are not built yet. The API has a health check and the proof-upload helper so far. See [Status](#status).
+> **Where it stands:** the frontend runs on mock data. The escrow contracts are written and tested but not deployed, and no frontend code calls them yet. The API has a health check and the proof-upload helper so far. See [Status](#status).
 
 ## How the money is meant to move
 
@@ -24,7 +24,7 @@ The full rules and their reasons are in [CLAUDE.md](CLAUDE.md#product-decisions)
 | --- | --- | --- | --- |
 | Frontend | repo root | Vite 8, React 18, TypeScript, React Router 7, React Three Fiber 8 | Pages on mock data: Home, Explore, Campaign, Create, Dashboard. The wallet and IPFS uploads are mocks. |
 | API | `api/` | Hono on Node, Drizzle ORM with PostgreSQL, Pinata for pinning | `GET /api/health` and the upload helper. No campaign routes, login or database schema yet. |
-| Contracts | `contracts/` | Foundry and Solidity (planned) | Not written yet. Only the env example is in the repo. |
+| Contracts | `contracts/` | Foundry, Solidity 0.8.28, OpenZeppelin 5.6.1 | Written and tested locally, not deployed. No frontend code calls them yet. |
 
 The wallet libraries (wagmi, viem, RainbowKit, TanStack Query) are installed, but no code uses them yet.
 
@@ -33,7 +33,7 @@ The wallet libraries (wagmi, viem, RainbowKit, TanStack Query) are installed, bu
 - Node.js 22.12 or newer. Node 18 does not work: `npm run dev` fails.
 - npm (it comes with Node).
 - PostgreSQL for the API (later).
-- Foundry for the contracts (later).
+- Foundry for the contracts. Setup and commands are in [contracts/README.md](contracts/README.md).
 
 ## Getting started
 
@@ -67,7 +67,7 @@ Every folder that holds secrets has a `.env.example` with the same names and no 
 | --- | --- | --- | --- |
 | `.env.local` (repo root) | Vite, which sends `VITE_*` values to the browser | `VITE_CHAIN_ID`, `VITE_API_URL`, `VITE_RPC_URL`, `VITE_WALLETCONNECT_PROJECT_ID`, `VITE_USDC_ADDRESS`. None is read by code yet. | Public only. |
 | `api/.env` | The API | Read by code today: `PORT`, `PINNING_TOKEN`, `PINATA_GATEWAY`. Planned: `SIWE_DOMAIN`, `DATABASE_URL`, `SEPOLIA_RPC_URL`, `FACTORY_ADDRESS`, `DEPLOY_START_BLOCK`, `CONFIRMATIONS`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `USDC_ADDRESS`. | Secret. Server only. |
-| `contracts/.env` | Foundry, once the project exists | `SEPOLIA_RPC_URL`, `ETHERSCAN_API_KEY`, `USDC_ADDRESS` | Secret. |
+| `contracts/.env` | Foundry (`foundry.toml` and the deploy scripts) | `SEPOLIA_RPC_URL`, `ETHERSCAN_API_KEY`, `USDC_ADDRESS` | Secret. |
 
 Rules:
 
@@ -105,7 +105,7 @@ src/                 frontend
 api/                 the API, with its own package.json and lockfile
   src/index.ts       Hono app and server entry
   src/lib/pinata.ts  pins proof files to IPFS
-contracts/           Foundry project (not started)
+contracts/           Foundry project: escrow contracts, tests and deploy scripts
 ```
 
 ## Rules for the code
@@ -126,7 +126,7 @@ The full list is in [CLAUDE.md](CLAUDE.md).
 
 - [x] Landing page ported to React Three Fiber
 - [x] Explore, campaign page, create wizard and dashboard (mock data)
-- [ ] Foundry escrow contracts with tests
+- [x] Foundry escrow contracts with tests
 - [ ] Deploy contracts to Sepolia (verified on Etherscan)
 - [ ] Real wallet connection and Sign-In with Ethereum (the wallet is a mock)
 - [ ] API: campaign routes, login sessions, database and indexer

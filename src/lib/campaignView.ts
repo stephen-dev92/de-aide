@@ -3,11 +3,14 @@ import type { ChainEventType, Milestone, PledgeStatus } from '../types';
 import { usdc } from './format';
 
 export const EVENT_LABEL: Record<ChainEventType, string> = {
+  CampaignCreated: 'Campaign created',
   Contributed: 'Contributed',
   VoteCast: 'Vote cast',
   ReleaseRequested: 'Release requested',
   FundsReleased: 'Funds released',
+  RefundsOpened: 'Refunds opened',
   RefundClaimed: 'Refund claimed',
+  PayoutAddressChanged: 'Payout address changed',
 };
 
 export const PLEDGE_LABEL: Record<PledgeStatus, string> = {

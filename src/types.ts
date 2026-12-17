@@ -64,11 +64,17 @@ export interface Pledge {
 }
 
 export type ChainEventType =
+  | 'CampaignCreated'
   | 'Contributed'
   | 'VoteCast'
   | 'ReleaseRequested'
   | 'FundsReleased'
-  | 'RefundClaimed';
+  | 'RefundsOpened'
+  | 'RefundClaimed'
+  | 'PayoutAddressChanged';
+
+/** Why refunds opened: the goal was missed at the deadline, a vote failed, or 30 days passed with no activity. */
+export type RefundReason = 'goal_missed' | 'vote_failed' | 'inactive';
 
 export interface ChainEvent {
   id: string;
@@ -79,6 +85,10 @@ export interface ChainEvent {
   actor: string;
   amountUsdc?: number;
   milestoneIndex?: number;
+  /** For VoteCast: true for a yes vote. */
+  voteYes?: boolean;
+  /** For RefundsOpened: why refunds opened. */
+  refundReason?: RefundReason;
   timestamp: string;
 }
 
