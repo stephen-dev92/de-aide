@@ -68,7 +68,8 @@ export type ChainEventType =
   | 'Contributed'
   | 'VoteCast'
   | 'ReleaseRequested'
-  | 'FundsReleased'
+  | 'MilestoneReleased'
+  | 'FundsWithdrawn'
   | 'RefundsOpened'
   | 'RefundClaimed'
   | 'PayoutAddressChanged';

@@ -88,7 +88,9 @@ contract RefundsTest is EscrowBase {
             e.claimRefund();
             assertEq(usdc.balanceOf(backers[i]), 130 * USDC);
         }
-        assertEq(usdc.balanceOf(address(e)), 0);
+        // The released 350 is still the creator's to withdraw. Only the locked 650 was refunded.
+        assertEq(usdc.balanceOf(address(e)), 350 * USDC);
+        assertEq(e.withdrawable(), 350 * USDC);
         assertEq(e.refundedTotal(), 650 * USDC);
     }
 

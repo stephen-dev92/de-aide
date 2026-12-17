@@ -269,7 +269,7 @@ function eventsFor(c: Campaign): ChainEvent[] {
       raw.push({ type: 'VoteCast', campaignId: c.id, actor: BACKERS[1], milestoneIndex: m.index, amountUsdc: m.noWeight });
     }
     if (m.status === 'released') {
-      raw.push({ type: 'FundsReleased', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index, amountUsdc: m.amountUsdc });
+      raw.push({ type: 'MilestoneReleased', campaignId: c.id, actor: c.creator.address, milestoneIndex: m.index, amountUsdc: m.amountUsdc });
     }
   }
   const base = 9_412_000 + c.id.length * 137;
@@ -331,7 +331,7 @@ function activityOf(address: string): ChainEvent[] {
       if (m.status === 'locked') continue;
       if (m.index > 0) raw.push({ type: 'ReleaseRequested', campaignId: c.id, actor: address, milestoneIndex: m.index });
       if (m.status === 'released') {
-        raw.push({ type: 'FundsReleased', campaignId: c.id, actor: address, milestoneIndex: m.index, amountUsdc: m.amountUsdc });
+        raw.push({ type: 'MilestoneReleased', campaignId: c.id, actor: address, milestoneIndex: m.index, amountUsdc: m.amountUsdc });
       }
     }
   }

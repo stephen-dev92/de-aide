@@ -175,6 +175,7 @@ contract FuzzTest is EscrowBase {
             paid += expected;
         }
         assertLe(paid, pool);
-        assertEq(usdc.balanceOf(address(e)), GOAL - 350 * USDC - paid);
+        // The 350 of milestone 0 is still in the contract, waiting for the creator to withdraw it.
+        assertEq(usdc.balanceOf(address(e)), GOAL - paid);
     }
 }

@@ -1,6 +1,6 @@
 # CLAUDE.md — De-Aide frontend
 
-De-Aide is a crowdfunding dapp: backers' money sits in a smart-contract escrow. The first milestone is paid when the goal is met, and each later one only after backers approve proof of the one before (see Product decisions). This repo is the frontend (Vite + React + TypeScript + React Router + React Three Fiber). Contracts live elsewhere (not yet written).
+De-Aide is a crowdfunding dapp: backers' money sits in a smart-contract escrow. The first milestone is released when the goal is met, and each later one only after backers approve proof of the one before (see Product decisions). This repo is the frontend (Vite + React + TypeScript + React Router + React Three Fiber) and the escrow contracts in `contracts/` (Foundry, Solidity).
 
 ## Product decisions
 - Tranches are released one step ahead of the work: tranche 1 auto-releases when the
@@ -12,9 +12,11 @@ De-Aide is a crowdfunding dapp: backers' money sits in a smart-contract escrow. 
 - A vote passes when it reaches quorum and a majority votes yes. Proofs and the completion report use the same rule. A vote that closes without passing has failed.
 - A failed vote opens refunds for everything still locked.
 - If 30 days pass without the creator requesting the next release, refunds open for everything still locked. The 30 days count from the last release or request.
+- An expired vote never locks money. Anyone can close a vote once its window has ended. `claimRefund`, `withdraw`, `requestRelease`, `openRefunds` and `setPayoutAddress` close an expired vote first, so the call that needs the result finishes in one step.
+- Payouts are pulled. Reaching the goal or passing a vote only marks a milestone as released. The creator calls `withdraw()` to send released money to the payout address. A payout address that rejects USDC cannot block a pledge, a vote or a refund.
 - Vote weight comes from each backer's contribution to the whole campaign. In any single milestone vote, one backer counts for at most 20% of the vote, however much they gave.
 - Refunds go back to the wallet the money came from. Backers are told this before they pay, so they keep access to that wallet.
-- Each campaign has one payout address, set when it is created. It can change only between payments.
+- Each campaign has one payout address, set when it is created. The creator can change it at any time except during a vote. Money already released is paid to whichever address is set when the creator withdraws.
 - The app never asks for or shows a wallet's recovery phrase.
 
 ## Source of truth for the look
@@ -39,9 +41,10 @@ De-Aide is a crowdfunding dapp: backers' money sits in a smart-contract escrow. 
 ## Workflow
 - Dev server: `npm run dev` (port 5173 or the next free port).
 - Before committing: `npm run build` must pass (it runs `tsc --noEmit`).
+- Contracts: `forge build` and `forge test` must pass before committing contract changes. Run them in `contracts/`. CI runs them and Slither on every push and pull request.
 - Check each page at desktop width and at 360px before committing.
 - Commit messages: imperative summary, then a short body on why.
 
 ## Out of scope for now
 - Real wallets, WalletConnect projects and SIWE verification (the mock only builds the message).
-- Smart contracts and the Sepolia deployment.
+- Deploying the contracts to Sepolia. It needs a separate go-ahead.

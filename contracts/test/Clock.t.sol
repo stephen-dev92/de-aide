@@ -80,13 +80,28 @@ contract ClockTest is EscrowBase {
         assertEq(e.payout(), newPayout);
     }
 
-    function test_payout_canChangeWhileActiveAndNextReleaseGoesThere() public {
+    /// @dev Released money goes to whichever address is set when the creator withdraws.
+    function test_payout_canChangeWhileActiveAndWithdrawalGoesThere() public {
         CampaignEscrow e = activeCampaign();
+        vm.prank(creator);
+        e.setPayoutAddress(newPayout);
+        passMilestone(e, 1);
+
+        withdrawAll(e);
+        assertEq(usdc.balanceOf(newPayout), 600 * USDC);
+        assertEq(usdc.balanceOf(payout), 0);
+    }
+
+    /// @dev Money withdrawn before the change stays with the old address. The next release goes to the new one.
+    function test_payout_nextReleaseAfterAChangeGoesToTheNewAddress() public {
+        CampaignEscrow e = activeCampaign();
+        withdrawAll(e);
         assertEq(usdc.balanceOf(payout), 350 * USDC);
 
         vm.prank(creator);
         e.setPayoutAddress(newPayout);
         passMilestone(e, 1);
+        withdrawAll(e);
 
         assertEq(usdc.balanceOf(newPayout), 250 * USDC);
         assertEq(usdc.balanceOf(payout), 350 * USDC);
@@ -100,26 +115,26 @@ contract ClockTest is EscrowBase {
         e.setPayoutAddress(newPayout);
     }
 
-    function test_payout_refusedWhileRefunding() public {
+    function test_payout_canChangeWhileRefunding() public {
         CampaignEscrow e = createDefault();
         pledge(e, backers[0], 100 * USDC);
         vm.warp(e.deadline());
         e.openRefunds();
 
-        expectWrongStatus(CampaignEscrow.Status.Refunding);
         vm.prank(creator);
         e.setPayoutAddress(newPayout);
+        assertEq(e.payout(), newPayout);
     }
 
-    function test_payout_refusedWhenComplete() public {
+    function test_payout_canChangeWhenComplete() public {
         CampaignEscrow e = activeCampaign();
         passMilestone(e, 1);
         passMilestone(e, 2);
         passMilestone(e, 3);
 
-        expectWrongStatus(CampaignEscrow.Status.Complete);
         vm.prank(creator);
         e.setPayoutAddress(newPayout);
+        assertEq(e.payout(), newPayout);
     }
 
     function test_payout_mustNotBeZero() public {

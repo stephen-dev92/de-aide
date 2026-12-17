@@ -6,10 +6,13 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title CampaignEscrow
-/// @notice Holds one campaign's USDC. Money leaves only by these routes:
-///         milestone 0 when the goal is met, each later milestone after a passed vote,
-///         and pro-rata refunds of whatever is still locked.
+/// @notice Holds one campaign's USDC. Money leaves in two ways only: the creator's withdraw(),
+///         which pays released milestones to the payout address, and pro-rata refunds of
+///         whatever is still locked.
 /// @dev Amounts and weights are USDC base units (6 decimals). See CLAUDE.md, "Product decisions".
+///      Releasing a milestone only marks the money as released. Nothing is sent when the goal is
+///      met or a vote passes, so a payout address that rejects USDC cannot block a pledge, a vote
+///      or a refund. An expired vote is closed by the first call that needs its result.
 contract CampaignEscrow is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -69,7 +72,10 @@ contract CampaignEscrow is ReentrancyGuard {
     Status public status;
     uint256 public totalPledged;
     uint256 public backerCount;
+    /// @notice Money of every released milestone, whether or not the creator has withdrawn it.
     uint256 public releasedTotal;
+    /// @notice Released money the creator has moved to the payout address.
+    uint256 public withdrawnTotal;
     uint256 public refundPool;
     uint256 public refundedTotal;
     /// @notice Index of the next milestone that is not yet released.
@@ -107,11 +113,13 @@ contract CampaignEscrow is ReentrancyGuard {
     error RefundsNotAllowed();
     error NothingToRefund();
     error AlreadyRefunded();
+    error NothingToWithdraw();
 
     event Contributed(address indexed backer, uint256 amount);
     event ReleaseRequested(uint256 indexed milestone, string proofCid, uint64 voteEndsAt);
     event VoteCast(uint256 indexed milestone, address indexed backer, bool yes, uint256 weight);
-    event FundsReleased(uint256 indexed milestone, address indexed to, uint256 amount);
+    event MilestoneReleased(uint256 indexed milestone, uint256 amount);
+    event FundsWithdrawn(address indexed to, uint256 amount);
     event RefundsOpened(RefundReason reason, uint256 pool);
     event RefundClaimed(address indexed backer, uint256 amount);
     event PayoutAddressChanged(address previous, address next);
@@ -163,9 +171,10 @@ contract CampaignEscrow is ReentrancyGuard {
         payout = payout_;
     }
 
-    /// @notice Pledge USDC. Refused after the deadline, for the creator, and for any amount
-    ///         that would push the total past the goal. Reaching the goal needs at least
-    ///         MIN_BACKERS different wallets; the goal milestone is paid in the same call.
+    /// @notice Pledge USDC. Refused after the deadline, for the creator, and for any amount that
+    ///         would push the total past the goal. Reaching the goal needs at least MIN_BACKERS
+    ///         different wallets. Reaching it marks milestone 0 as released, ready to withdraw.
+    ///         This call moves only the pledge.
     function contribute(uint256 amount) external nonReentrant {
         if (status != Status.Raising) revert WrongStatus(status);
         if (msg.sender == creator) revert CreatorCannotPledge();
@@ -186,20 +195,19 @@ contract CampaignEscrow is ReentrancyGuard {
         totalPledged = newTotal;
         emit Contributed(msg.sender, amount);
 
-        uint256 firstAmount;
         if (reachesGoal) {
             status = Status.Active;
-            firstAmount = _markReleased(0);
+            _markReleased(0);
         }
 
         usdc.safeTransferFrom(msg.sender, address(this), amount);
-        if (reachesGoal) _payOut(0, firstAmount);
     }
 
-    /// @notice The creator asks to release milestone `i` with a proof of how the milestone
-    ///         before it was spent. Opens a vote that closes VOTE_WINDOW later.
+    /// @notice The creator asks to release milestone `i` with a proof of how the milestone before
+    ///         it was spent. Opens a vote that closes VOTE_WINDOW later. An expired vote is closed first.
     function requestRelease(uint256 i, string calldata proofCid) external nonReentrant {
         if (msg.sender != creator) revert NotCreator();
+        _settleExpiredVote();
         if (status != Status.Active) revert WrongStatus(status);
         if (i != nextMilestone) revert WrongMilestone();
         if (block.timestamp >= uint256(lastActivity) + INACTIVITY_WINDOW) revert InactivityExpired();
@@ -236,30 +244,26 @@ contract CampaignEscrow is ReentrancyGuard {
         emit VoteCast(i, msg.sender, yes, weight);
     }
 
-    /// @notice Close the open vote after its window. Anyone can call it.
-    ///         Passes when capped votes reach quorum and yes is a strict majority.
-    ///         A pass releases the milestone (or completes the campaign). A fail opens refunds.
+    /// @notice Close the open vote once its window has ended. Anyone can call it.
+    ///         Passes when capped votes reach quorum and yes is a strict majority. A pass releases
+    ///         the milestone (or completes the campaign). A fail opens refunds.
     function finalizeVote(uint256 i) external nonReentrant {
         if (status != Status.InVote) revert WrongStatus(status);
         if (i != nextMilestone) revert WrongMilestone();
-        Milestone storage m = _milestones[i];
-        if (block.timestamp < m.voteEndsAt) revert VoteStillOpen();
-
-        bool reachedQuorum = m.yesWeight + m.noWeight >= m.quorumWeight;
-        if (!reachedQuorum || m.yesWeight <= m.noWeight) {
-            m.status = MilestoneStatus.Locked;
-            _openRefunds(RefundReason.VoteFailed);
-            return;
-        }
-
-        uint256 amount = _markReleased(i);
-        status = i + 1 == _milestones.length ? Status.Complete : Status.Active;
-        _payOut(i, amount);
+        if (block.timestamp < _milestones[i].voteEndsAt) revert VoteStillOpen();
+        _finalize(i);
     }
 
-    /// @notice Open refunds when the goal was missed at the deadline, or when 30 days pass
-    ///         with no release or request. Anyone can call it.
+    /// @notice Open refunds when the goal was missed at the deadline, when 30 days pass with no
+    ///         release or request, or when a vote has expired and failed. Anyone can call it.
     function openRefunds() external nonReentrant {
+        if (status == Status.InVote && block.timestamp >= _milestones[nextMilestone].voteEndsAt) {
+            // Close the expired vote. If it failed, refunds are open and this call succeeds.
+            // If it passed there is nothing to refund, so the revert undoes the close.
+            _finalize(nextMilestone);
+            if (status != Status.Refunding) revert WrongStatus(status);
+            return;
+        }
         if (status == Status.Raising) {
             if (block.timestamp < deadline) revert RefundsNotAllowed();
             _openRefunds(RefundReason.GoalMissed);
@@ -272,7 +276,9 @@ contract CampaignEscrow is ReentrancyGuard {
     }
 
     /// @notice Take back your share of the money still locked. Paid to the wallet that pledged.
+    ///         An expired failed vote is closed first, so a refund never waits on another call.
     function claimRefund() external nonReentrant {
+        _settleExpiredVote();
         if (status != Status.Refunding) revert WrongStatus(status);
         if (pledged[msg.sender] == 0) revert NothingToRefund();
         if (refunded[msg.sender]) revert AlreadyRefunded();
@@ -284,10 +290,26 @@ contract CampaignEscrow is ReentrancyGuard {
         usdc.safeTransfer(msg.sender, share);
     }
 
-    /// @notice Change where milestones are paid. Only while raising or active, never during a vote.
+    /// @notice The creator moves released money to the payout address. Each released amount is
+    ///         paid once. An expired vote is closed first, so a passed vote is paid in one call.
+    function withdraw() external nonReentrant {
+        if (msg.sender != creator) revert NotCreator();
+        _settleExpiredVote();
+        uint256 amount = releasedTotal - withdrawnTotal;
+        if (amount == 0) revert NothingToWithdraw();
+        withdrawnTotal += amount;
+        emit FundsWithdrawn(payout, amount);
+        usdc.safeTransfer(payout, amount);
+    }
+
+    /// @notice Change the payout address. Refused only during a vote. Money released but not yet
+    ///         withdrawn is paid to whichever address is set when the creator withdraws, so a frozen
+    ///         address can never lock that money: the creator can always move to a new one.
+    ///         An expired vote is closed first.
     function setPayoutAddress(address next) external nonReentrant {
         if (msg.sender != creator) revert NotCreator();
-        if (status != Status.Raising && status != Status.Active) revert WrongStatus(status);
+        _settleExpiredVote();
+        if (status == Status.InVote) revert WrongStatus(status);
         if (next == address(0)) revert ZeroAddress();
         emit PayoutAddressChanged(payout, next);
         payout = next;
@@ -331,19 +353,40 @@ contract CampaignEscrow is ReentrancyGuard {
         return mine * refundPool / totalPledged;
     }
 
-    /// @dev Marks milestone `i` released and updates the accounting. Does not move money.
-    function _markReleased(uint256 i) private returns (uint256 amount) {
-        Milestone storage m = _milestones[i];
-        m.status = MilestoneStatus.Released;
-        amount = m.amount;
-        releasedTotal += amount;
-        nextMilestone = i + 1;
-        lastActivity = uint64(block.timestamp);
+    /// @notice Released money the creator can withdraw now.
+    function withdrawable() external view returns (uint256) {
+        return releasedTotal - withdrawnTotal;
     }
 
-    function _payOut(uint256 i, uint256 amount) private {
-        emit FundsReleased(i, payout, amount);
-        usdc.safeTransfer(payout, amount);
+    /// @dev Closes the open vote if its window has ended. Every call that money or the next step
+    ///      depends on runs this first, so no expired vote waits on a separate call.
+    function _settleExpiredVote() private {
+        if (status != Status.InVote) return;
+        if (block.timestamp < _milestones[nextMilestone].voteEndsAt) return;
+        _finalize(nextMilestone);
+    }
+
+    /// @dev Tallies the vote on milestone `i`. A pass releases the milestone; a fail opens refunds.
+    function _finalize(uint256 i) private {
+        Milestone storage m = _milestones[i];
+        bool reachedQuorum = m.yesWeight + m.noWeight >= m.quorumWeight;
+        if (!reachedQuorum || m.yesWeight <= m.noWeight) {
+            m.status = MilestoneStatus.Locked;
+            _openRefunds(RefundReason.VoteFailed);
+            return;
+        }
+        _markReleased(i);
+        status = i + 1 == _milestones.length ? Status.Complete : Status.Active;
+    }
+
+    /// @dev Marks milestone `i` released and restarts the inactivity clock. Moves no money.
+    function _markReleased(uint256 i) private {
+        Milestone storage m = _milestones[i];
+        m.status = MilestoneStatus.Released;
+        releasedTotal += m.amount;
+        nextMilestone = i + 1;
+        lastActivity = uint64(block.timestamp);
+        emit MilestoneReleased(i, m.amount);
     }
 
     function _openRefunds(RefundReason reason) private {

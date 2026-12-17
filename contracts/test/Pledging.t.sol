@@ -86,7 +86,7 @@ contract PledgingTest is EscrowBase {
         assertStatus(e, CampaignEscrow.Status.Raising);
     }
 
-    function test_contribute_fifthBackerMeetsGoalAndPaysMilestoneZero() public {
+    function test_contribute_fifthBackerMeetsGoalAndReleasesMilestoneZero() public {
         CampaignEscrow e = createDefault();
         pledge(e, backers[0], 250 * USDC);
         pledge(e, backers[1], 250 * USDC);
@@ -94,8 +94,8 @@ contract PledgingTest is EscrowBase {
         pledge(e, backers[3], 200 * USDC);
         fund(e, backers[4], 50 * USDC);
 
-        vm.expectEmit(true, true, false, true);
-        emit CampaignEscrow.FundsReleased(0, payout, 350 * USDC);
+        vm.expectEmit(true, false, false, true);
+        emit CampaignEscrow.MilestoneReleased(0, 350 * USDC);
         vm.prank(backers[4]);
         e.contribute(50 * USDC);
 
@@ -103,10 +103,12 @@ contract PledgingTest is EscrowBase {
         assertEq(e.totalPledged(), GOAL);
         assertEq(e.backerCount(), 5);
         assertEq(e.releasedTotal(), 350 * USDC);
+        assertEq(e.withdrawable(), 350 * USDC);
         assertEq(e.nextMilestone(), 1);
         assertEq(e.lastActivity(), block.timestamp);
-        assertEq(usdc.balanceOf(payout), 350 * USDC);
-        assertEq(usdc.balanceOf(address(e)), 650 * USDC);
+        // Reaching the goal sends nothing. The creator withdraws the 350 when ready.
+        assertEq(usdc.balanceOf(payout), 0);
+        assertEq(usdc.balanceOf(address(e)), GOAL);
     }
 
     function test_contribute_refusedOnceActive() public {

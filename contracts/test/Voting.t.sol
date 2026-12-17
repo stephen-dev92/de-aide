@@ -159,11 +159,15 @@ contract VotingTest is EscrowBase {
         assertStatus(e, CampaignEscrow.Status.Active);
         assertEq(e.nextMilestone(), 2);
         assertEq(e.releasedTotal(), 600 * USDC);
-        assertEq(usdc.balanceOf(payout), 600 * USDC);
+        assertEq(e.withdrawable(), 600 * USDC);
         assertEq(uint256(e.milestone(1).status), uint256(CampaignEscrow.MilestoneStatus.Released));
+        // The vote moves no money. The creator withdraws the released 600 when ready.
+        assertEq(usdc.balanceOf(payout), 0);
+        withdrawAll(e);
+        assertEq(usdc.balanceOf(payout), 600 * USDC);
     }
 
-    function test_finalize_passEmitsFundsReleased() public {
+    function test_finalize_passEmitsMilestoneReleased() public {
         CampaignEscrow e = activeCampaign();
         request(e, 1);
         for (uint256 k; k < 3; ++k) {
@@ -171,8 +175,8 @@ contract VotingTest is EscrowBase {
         }
         vm.warp(block.timestamp + 7 days);
 
-        vm.expectEmit(true, true, false, true);
-        emit CampaignEscrow.FundsReleased(1, payout, 250 * USDC);
+        vm.expectEmit(true, false, false, true);
+        emit CampaignEscrow.MilestoneReleased(1, 250 * USDC);
         e.finalizeVote(1);
     }
 
@@ -184,6 +188,8 @@ contract VotingTest is EscrowBase {
 
         assertStatus(e, CampaignEscrow.Status.Complete);
         assertEq(e.releasedTotal(), GOAL);
+        assertEq(usdc.balanceOf(address(e)), GOAL);
+        withdrawAll(e);
         assertEq(usdc.balanceOf(payout), GOAL);
         assertEq(usdc.balanceOf(address(e)), 0);
     }

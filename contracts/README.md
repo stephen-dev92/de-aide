@@ -4,11 +4,18 @@ These contracts hold backers' USDC. Each campaign gets its own `CampaignEscrow`,
 
 ## What is here
 
-- `src/CampaignEscrow.sol`: one campaign. Handles pledges, milestone votes, refunds and the payout address.
+- `src/CampaignEscrow.sol`: one campaign. Handles pledges, milestone votes, refunds, withdrawals and the payout address.
 - `src/EscrowFactory.sol`: creates campaigns and keeps the list of them.
-- `test/`: unit tests for each rule, fuzz tests, a reentrancy test and an invariant test.
+- `test/`: unit tests for each rule, fuzz tests, a reentrancy test and an invariant test. `VoteDeadline.t.sol` covers votes that nobody closed. `Payout.t.sol` covers withdrawals and payout addresses that reject USDC.
 - `script/Deploy.s.sol`: deploys the factory to a real network. It reads `USDC_ADDRESS`.
 - `script/DeployLocal.s.sol`: deploys the factory with a test USDC, for local runs.
+
+## How money leaves
+
+- Reaching the goal or passing a vote marks a milestone as released. It moves no money.
+- The creator calls `withdraw()` to send released money to the payout address. Each release is paid once.
+- Refunds go to the wallet that pledged. Each backer gets a share of the money still locked.
+- Anyone can close a vote after its window ends. `claimRefund`, `withdraw`, `requestRelease`, `openRefunds` and `setPayoutAddress` close an expired vote first.
 
 ## Setup
 
@@ -40,6 +47,10 @@ forge script script/DeployLocal.s.sol
 ```
 
 The last command simulates a local deployment. It sends nothing, because `--broadcast` is not given.
+
+## Continuous checks
+
+`.github/workflows/contracts.yml` runs on every push and pull request. It runs `forge build` and `forge test`, then Slither. Slither fails the check on high-impact findings only, and skips library, test and script code.
 
 ## Settings
 

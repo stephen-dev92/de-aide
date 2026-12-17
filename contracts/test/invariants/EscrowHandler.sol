@@ -19,12 +19,16 @@ contract EscrowHandler is Test {
     CampaignEscrow public escrow;
     address public creator;
     address public payout;
+    address public payoutA;
+    address public payoutB;
     address[] public actors;
 
     constructor() {
         vm.warp(1_700_000_000);
         creator = makeAddr("creator");
         payout = makeAddr("payout");
+        payoutA = makeAddr("payoutA");
+        payoutB = makeAddr("payoutB");
 
         MockUSDC token = new MockUSDC();
         usdc = token;
@@ -104,10 +108,14 @@ contract EscrowHandler is Test {
         try escrow.claimRefund() {} catch {}
     }
 
+    /// @dev The creator moves whatever has been released to the payout address.
+    function withdrawFunds() external {
+        vm.prank(creator);
+        try escrow.withdraw() {} catch {}
+    }
+
     function changePayout(uint256 seed) external {
-        string memory label = "payoutA";
-        if (seed % 2 != 0) label = "payoutB";
-        address next = makeAddr(label);
+        address next = seed % 2 == 0 ? payoutA : payoutB;
         vm.prank(creator);
         try escrow.setPayoutAddress(next) {} catch {}
     }

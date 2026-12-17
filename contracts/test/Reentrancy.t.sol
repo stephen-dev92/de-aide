@@ -58,8 +58,9 @@ contract ReentrancyTest is EscrowBase {
         assertEq(e.refundedTotal(), 300 * USDC);
     }
 
-    /// @dev A milestone payout calls back into finalizeVote while the money is leaving.
-    function test_finalizeVote_payoutCannotBeReenteredFromTokenCallback() public {
+    /// @dev The creator's withdrawal pays through a token that calls back into withdraw. The
+    ///      callback must be refused by the guard, and the withdrawal must still pay exactly once.
+    function test_withdraw_cannotBeReenteredFromTokenCallback() public {
         CampaignEscrow e = _cbCampaign();
         for (uint256 i; i < 5; ++i) {
             _cbPledge(e, backers[i], 200 * USDC);
@@ -69,15 +70,19 @@ contract ReentrancyTest is EscrowBase {
         vote(e, 1, backers[1], true);
         vote(e, 1, backers[2], true);
         vm.warp(block.timestamp + 7 days);
-
-        cb.arm(address(e), abi.encodeCall(CampaignEscrow.finalizeVote, (1)));
         e.finalizeVote(1);
+        // 350 from the goal and 250 from milestone 1 are released and not yet withdrawn.
+
+        cb.arm(address(e), abi.encodeCall(CampaignEscrow.withdraw, ()));
+        vm.prank(creator);
+        e.withdraw();
 
         assertEq(cb.hookRuns(), 1);
         assertFalse(cb.lastHookSucceeded());
         assertEq(cb.lastHookReturn(), _guardError());
-        assertStatus(e, CampaignEscrow.Status.Active);
         assertEq(cb.balanceOf(payout), 600 * USDC);
+        assertEq(e.withdrawnTotal(), 600 * USDC);
+        assertEq(e.withdrawable(), 0);
     }
 
     /// @dev The fifth pledge's money is arriving when the callback tries to pledge again.
@@ -100,6 +105,8 @@ contract ReentrancyTest is EscrowBase {
         assertStatus(e, CampaignEscrow.Status.Active);
         assertEq(e.totalPledged(), GOAL);
         assertEq(e.backerCount(), 5);
-        assertEq(cb.balanceOf(payout), 350 * USDC);
+        // The 350 from the goal is released but not paid. It waits for the creator to withdraw it.
+        assertEq(cb.balanceOf(payout), 0);
+        assertEq(e.withdrawable(), 350 * USDC);
     }
 }

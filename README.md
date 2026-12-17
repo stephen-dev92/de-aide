@@ -4,16 +4,17 @@
 
 De-Aide ("decentralized assistance") is a crowdfunding app. Backers' money sits in a smart-contract escrow on Ethereum, and it leaves only by the rules below.
 
-> **Where it stands:** the frontend runs on mock data. The escrow contracts are written and tested but not deployed, and no frontend code calls them yet. The API has a health check and the proof-upload helper so far. See [Status](#status).
+> **Where it stands:** the frontend runs on mock data. The escrow contracts are written and tested but not deployed, and no frontend code calls them yet. A GitHub Actions workflow checks them (build, tests and Slither). The API has a health check and the proof-upload helper so far. See [Status](#status).
 
 ## How the money is meant to move
 
 - **Escrow.** Pledges in USDC go into the campaign's escrow contract and stay there until a milestone is released.
-- **Milestones.** The first milestone pays out when the goal is met, capped at 35% of the goal. Each later milestone unlocks only after backers approve proof of the one before. The last one is a holdback, released after a completion report. A creator never holds more than one milestone of unproven money.
+- **Milestones.** The first milestone is released when the goal is met, capped at 35% of the goal. The creator withdraws released money to the payout address. Each later milestone unlocks only after backers approve proof of the one before. The last one is a holdback, released after a completion report. A creator never holds more than one milestone of unproven money.
 - **Votes.** A vote passes when it reaches quorum and a majority votes yes. A vote that closes without passing has failed.
 - **Refunds.** A failed vote opens refunds for everything still locked. So do 30 days without a release request, counted from the last release or request. Refunds go back to the wallet the money came from.
+- **Expired votes.** Anyone can close a vote after its window ends. The first call that needs the result closes it, so an unclosed vote never locks money.
 - **Vote weight.** A backer's weight comes from their share of the whole campaign. In any one milestone vote, a backer counts for at most 20% of the vote.
-- **Payout address.** Each campaign has one, set at creation. It can change only between payments.
+- **Payout address.** Each campaign has one, set at creation. It can change at any time except during a vote. A payout address that rejects USDC cannot block pledges or votes.
 - **No recovery phrases.** The app never asks for or shows one.
 
 The full rules and their reasons are in [CLAUDE.md](CLAUDE.md#product-decisions).
@@ -24,7 +25,7 @@ The full rules and their reasons are in [CLAUDE.md](CLAUDE.md#product-decisions)
 | --- | --- | --- | --- |
 | Frontend | repo root | Vite 8, React 18, TypeScript, React Router 7, React Three Fiber 8 | Pages on mock data: Home, Explore, Campaign, Create, Dashboard. The wallet and IPFS uploads are mocks. |
 | API | `api/` | Hono on Node, Drizzle ORM with PostgreSQL, Pinata for pinning | `GET /api/health` and the upload helper. No campaign routes, login or database schema yet. |
-| Contracts | `contracts/` | Foundry, Solidity 0.8.28, OpenZeppelin 5.6.1 | Written and tested locally, not deployed. No frontend code calls them yet. |
+| Contracts | `contracts/` | Foundry, Solidity 0.8.28, OpenZeppelin 5.6.1, Slither | Written and tested, not deployed. No frontend code calls them yet. GitHub Actions checks them on every push. |
 
 The wallet libraries (wagmi, viem, RainbowKit, TanStack Query) are installed, but no code uses them yet.
 
@@ -127,6 +128,7 @@ The full list is in [CLAUDE.md](CLAUDE.md).
 - [x] Landing page ported to React Three Fiber
 - [x] Explore, campaign page, create wizard and dashboard (mock data)
 - [x] Foundry escrow contracts with tests
+- [ ] Contract checks in GitHub Actions (build, tests, Slither): written, first run pending
 - [ ] Deploy contracts to Sepolia (verified on Etherscan)
 - [ ] Real wallet connection and Sign-In with Ethereum (the wallet is a mock)
 - [ ] API: campaign routes, login sessions, database and indexer

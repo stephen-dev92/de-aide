@@ -83,7 +83,8 @@ abstract contract EscrowBase is Test {
         }
     }
 
-    /// @dev A campaign with the goal met and milestone 0 paid. Status is Active.
+    /// @dev A campaign with the goal met. Milestone 0 is released and waits for the creator to
+    ///      withdraw it. Status is Active.
     function activeCampaign() internal returns (CampaignEscrow e) {
         e = createDefault();
         fillGoal(e);
@@ -102,7 +103,8 @@ abstract contract EscrowBase is Test {
     }
 
     /// @dev Request milestone `i`, three backers vote yes (600 of 1,000 in capped weight),
-    ///      the window closes, and the milestone is finalized.
+    ///      the window closes, and the milestone is finalized. The money is released and waits
+    ///      for the creator to withdraw it.
     function passMilestone(CampaignEscrow e, uint256 i) internal {
         request(e, i);
         for (uint256 k; k < 3; ++k) {
@@ -110,6 +112,12 @@ abstract contract EscrowBase is Test {
         }
         vm.warp(block.timestamp + 7 days);
         e.finalizeVote(i);
+    }
+
+    /// @dev The creator moves all released money to the payout address.
+    function withdrawAll(CampaignEscrow e) internal {
+        vm.prank(creator);
+        e.withdraw();
     }
 
     // ---- assertions ----

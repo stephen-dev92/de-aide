@@ -15,11 +15,26 @@ contract EscrowInvariantTest is Test {
         targetContract(address(handler));
     }
 
-    /// The escrow holds exactly what came in minus what went back out.
+    /// The escrow holds exactly what came in, minus what went to the creator or back to backers.
     function invariant_contractHoldsExactlyWhatIsNotPaidOut() public view {
         CampaignEscrow e = handler.escrow();
         uint256 held = handler.usdc().balanceOf(address(e));
-        assertEq(held, e.totalPledged() - e.releasedTotal() - e.refundedTotal());
+        assertEq(held, e.totalPledged() - e.withdrawnTotal() - e.refundedTotal());
+    }
+
+    /// Withdrawals reach only the payout addresses, and they add up to what was withdrawn.
+    function invariant_withdrawalsReachOnlyThePayoutAddresses() public view {
+        CampaignEscrow e = handler.escrow();
+        uint256 received = handler.usdc().balanceOf(handler.payout())
+            + handler.usdc().balanceOf(handler.payoutA())
+            + handler.usdc().balanceOf(handler.payoutB());
+        assertEq(received, e.withdrawnTotal());
+    }
+
+    /// The creator can never withdraw more than was released, so no money is paid twice.
+    function invariant_withdrawnNeverExceedsReleased() public view {
+        CampaignEscrow e = handler.escrow();
+        assertLe(e.withdrawnTotal(), e.releasedTotal());
     }
 
     function invariant_pledgesAddUpToTheTotal() public view {
